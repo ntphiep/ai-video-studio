@@ -97,7 +97,7 @@ Phân biệt theo cơ chế xử lý:
 - **Tool gọi model sinh ảnh/video (phải giả định CÓ tốn credit cho đến khi đo được số cụ thể)**: Simple Sketch, Image Editor (khi dùng Refine/Inpaint/Outpaint), Mockup, Converge, Shot Explorer, Mask Magic, Scene Explorer, Whisk, Storyboard Studio (mỗi ảnh/video sinh ra), và mọi tool tự tạo qua Create Tool vì bản chất chúng chỉ là một giao diện gọi lại các model ảnh/video nền của Flow (Nano Banana 2/Pro, Imagen 4, Omni Flash...). Trong khi thao tác thật với Mockup, dòng hiển thị chỉ là cảnh báo chung, không thấy số credit cụ thể bị trừ trên màn hình [b24] — do đó số credit chính xác của từng tool riêng lẻ vẫn [chưa xác minh], chỉ chắc chắn là CÓ khả năng trừ.
 - Riêng khi tạo ảnh/video ở màn hình chính của project (ngoài các Tool phụ), Flow luôn hiện dòng "Generating will use N credits" TRƯỚC khi sinh, cho một số ví dụ đo trực tiếp: 0 credit cho lần sinh ảnh bằng Nano Banana Pro [b01, t=209.6s], 15 credit cho video 4 giây bằng Omni Flash [b01, t=312.9s], 13 credit cho video 10 giây Omni Flash chế độ Agent [b16, t=99s]. LƯU Ý: hai con số này LỆCH với bảng đo `[live]` ngày 06/09/2026, nơi Omni 720p 4 giây là 7 credit còn 10 giây là 15 credit. Có thể khung hình không hiện đủ cấu hình thật, hoặc giá đã đổi giữa hai thời điểm. Khi hai bên lệch nhau thì tin bảng đo `[live]`.
 
-Bảng giá credit theo model nằm ở `flow-core.md` mục 2 và ở `SKILL.md`, không nằm trong file này. File này chỉ nói về credit của riêng từng Tool phụ.
+Bảng giá credit theo model nằm ở `flow-core.md` mục 2, không nằm trong file này. File này chỉ nói về credit của riêng từng Tool phụ.
 
 ## 3. Hướng dẫn chi tiết từng tool đã có thao tác thật trong video
 

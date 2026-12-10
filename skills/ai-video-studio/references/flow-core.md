@@ -5,16 +5,18 @@ Phạm vi: chỉ nói về chính Google Flow (labs.google/fx/tools/flow, còn g
 <!-- MUCLUC:BAT-DAU (sinh bang scripts/gen_toc.py, dung sua tay) -->
 **Mục lục** (số dòng để đọc thẳng đúng đoạn, không cần nạp cả file)
 
-- Chú giải nguồn — dòng 20
-- 1. Bản đồ giao diện — dòng 50
-- 2. Model và chi phí — dòng 135
-- 3. Tỉ lệ khung hình, độ phân giải, thời lượng — dòng 240
-- 4. Chế độ tạo: Văn bản, Frames to Video, Ingredients to Video — dòng 285
-- 5. Characters và Voices — dòng 439
-- 6. Scenes và Collections — dòng 506
-- 7. Agent mode — dòng 518
-- 8. Giới hạn cứng — dòng 550
-- 9. Lỗi và cạm bẫy — dòng 558
+- Chú giải nguồn — dòng 22
+- 1. Bản đồ giao diện — dòng 52
+- 2. Model và chi phí — dòng 137
+- 3. Tỉ lệ khung hình, độ phân giải, thời lượng — dòng 242
+- 4. Chế độ tạo: Văn bản, Frames to Video, Ingredients to Video — dòng 287
+- 5. Characters và Voices — dòng 441
+- 6. Scenes và Collections — dòng 508
+- 7. Agent mode — dòng 520
+- 8. Giới hạn cứng — dòng 552
+- 9. Lỗi và cạm bẫy — dòng 574
+- 10. Luật vàng khi sinh clip — dòng 583
+- 11. Kịch bản thường gặp — dòng 598
 
 <!-- MUCLUC:KET-THUC -->
 ## Chú giải nguồn
@@ -549,9 +551,23 @@ Quy trình thao tác thật đã ghi lại: mở asset picker (tab All/Images/Ch
 
 ## 8. Giới hạn cứng
 
-Bảng tra nhanh nằm ở `SKILL.md` mục "Giới hạn cứng cần biết ngay". Chi tiết từng
-con số và nguồn nằm ở các mục 2 tới 5 của chính file này. Riêng Video Resizer xem
-`format-and-export.md` mục 2 và 3.
+Bảng tra nhanh, chuyển từ `SKILL.md` ngày 11/12/2026. Chi tiết từng con số và nguồn nằm ở
+các mục từ `2. Model và chi phí` tới `5. Characters và Voices` của file này. Riêng Video
+Resizer xem `format-and-export.md`, mục `2. Video Resizer` và mục `3. Ba quy luật`.
+
+| Giới hạn | Giá trị | Hệ quả | Bằng chứng |
+|---|---|---|---|
+| Tỉ lệ sinh video | Chỉ 16:9 và 9:16 | Mọi tỉ lệ khác phải đi qua Video Resizer | `[live]` đọc DOM, khớp doc Veo |
+| Tỉ lệ sinh ảnh | 16:9, 4:3, 1:1, 3:4, 9:16 | Ảnh rộng đường hơn video | `[live]` đọc Agent settings |
+| Thời lượng và độ phân giải của Veo | **Trong Flow không chọn được**, cả ba bản Veo. Panel chỉ có Mode, Video type, Aspect ratio, model, số lượng. Chỉ Omni mới có hai ô này | Muốn đổi thời lượng Veo thì phải đi API. Bảng năng lực nói Veo hỗ trợ 4, 6, 8 giây là nói ở cấp model, không phải cấp giao diện | `[live 08/09/2026]` thử đủ ba model Veo, cả hai Video type, có và không có ảnh Start |
+| Độ phân giải video | Sinh ra ở 360p hoặc 720p, rồi nâng lên 1080p hoặc 4K trong menu `Download media` | Skill từng nói Flow chỉ có 720p, điều đó đã lạc hậu từ 27/08/2026. Trên Pro, `1080p Upscaled` dùng được còn `4K Upscaled` bị khoá kèm link nâng gói | `[live 08/09/2026]` đọc menu tải về |
+| Nối dài clip trong Flow | Chỉ Veo 3.1 Lite, mỗi lần 8 giây. Nút tên `Extend (Veo 3.1 - Lite)` và **giấu trong menu của nút `Add clip` ở timeline** | Muốn một cảnh dài không cắt thì phải chọn Lite ngay từ đầu. Trên clip do Omni sinh, nút này luôn bị vô hiệu hoá | `[doc]` bảng năng lực, `[live 08/09/2026]` xác nhận nhãn và vị trí |
+| Nối dài clip qua API | Veo tới 148 giây đầu ra, Omni tới 40 giây | API mạnh hơn giao diện rất nhiều ở điểm này | `[doc]` trang Veo và Omni trên ai.google.dev |
+| Sửa video | Chỉ Gemini Omni Flash, video tối đa 10 giây, tốn 40 credit | Sinh mới thường rẻ hơn sửa | `[doc]` bảng năng lực và bảng giá chính thức |
+| Video dài quá 10 giây | Không sửa được trong Flow | Giao diện có nút `Trim Automatically` | `[b22]` nguyên văn trên màn hình |
+| Ô Sample Dialogue khi tạo giọng | 120 ký tự | Viết mẫu thoại thật ngắn | Bốn video độc lập xác nhận |
+| Thoại trong một clip | Khoảng 10 giây, trung bình 2 dòng | Dài hơn thì giọng bị cắt | `[b22]` slide do tác giả video tự soạn, chưa tự đo |
+| Số lượt sửa liên tiếp | Khoảng 4 lượt | Từ lượt thứ 5 nhân vật bắt đầu trôi | `[bên thứ ba]` jxp.com 21/05/2026, chưa tự đo |
 
 ---
 
@@ -563,3 +579,39 @@ Toàn bộ bảng lỗi và danh sách cạm bẫy nằm ở `troubleshooting.md
 - **Đổi chế độ tạo ẢNH sang VIDEO làm ô nhập đổi hoàn toàn**, từ prompt tự do sang cặp nút Start và End, dễ nhầm nếu không để ý đang ở chế độ nào [b05].
 - **Nút "Format" khi tạo Character tự dịch và mở rộng** mô tả ngắn tiếng Việt thành prompt tiếng Anh chi tiết kèm máy ảnh và ánh sáng. Đọc lại kỹ phần AI tự thêm trước khi dùng.
 - **Chuỗi tự động hoá dài có thể khiến ứng dụng điều khiển phải nén ngữ cảnh** ("Compacting conversation"), ảnh hưởng độ tin cậy của workflow nhiều bước [b17 t=634s].
+
+## 10. Luật vàng khi sinh clip
+
+Chuyển từ `SKILL.md` ngày 11/12/2026, giữ nguyên nội dung và nhãn bằng chứng.
+
+| Luật | Chi tiết |
+|---|---|
+| Nháp ở Omni 360p trước, rồi NÂNG CẤP chứ đừng sinh lại | Từ bản cập nhật ngày 27/08/2026, nâng chính clip đó lên 1080p không mất thêm credit cho người có gói trả phí; nâng lên 4K tốn 50 credit và chỉ gói Ultra `[doc, support.google.com/flow/answer/16526234, 08/09/2026]`. Nâng từ 360p lên 720p có nguồn bên thứ ba nói miễn phí nhưng bảng chính thức không có dòng đó, nên `[chưa xác minh]`, tự đọc nhãn credit trước khi bấm. Cách ép nháp mạnh nhất là Agent instruction, xem mục `7.3 Agent Instructions` |
+| Báo giá trước khi sinh | Đọc nhãn `Generating will use N credits` trong panel cài đặt và nói cho người dùng trước khi bấm. Từ 08/09/2026 đây là nguồn số dư đáng tin duy nhất, vì `one.google.com/ai/activity` hiện `AI credits: 0`, xem mục `2.5` `[live 08/09/2026]` |
+| Prompt là một đoạn liền, không xuống dòng | Xuống dòng làm Flow hiểu thành nhiều lệnh và sinh dư, tốn credit oan |
+| Chữ cần chính xác từng ký tự thì đừng để model vẽ | Lần tự thử duy nhất, model viết đúng dấu tiếng Việt nhưng đảo thứ tự cụm từ (n=1, chưa lặp lại). Dùng tool Type Overlays, hoặc dựng chữ bằng HyperFrames |
+| Đo file thật trước khi nói xong | Tải về rồi chạy `ffprobe`. Nhãn trên giao diện Flow có nhiều chỗ ghi sai kích thước thật |
+
+Về quỹ 50 credit mỗi ngày: với tài khoản trả phí, quỹ này đến từ một banner khuyến mãi có
+hạn chót, nên coi là ưu đãi có thể hết, không phải hạn mức cố định của gói.
+
+## 11. Kịch bản thường gặp
+
+Chuyển từ `SKILL.md` ngày 11/12/2026.
+
+| Người dùng muốn | Làm gì |
+|---|---|
+| Một clip thử nhanh | Omni 360p, 4 giây, hết 4 credit |
+| Video kể chuyện nhiều cảnh | Tạo Character trước, rồi gọi bằng cú pháp `@tên_nhân_vật` ngay trong prompt, nhanh hơn gắn ảnh thủ công. Đưa chính mình vào cảnh thì dùng `@me`, nhưng không dùng được ở Khu vực Kinh tế châu Âu, Anh và Thuỵ Sĩ |
+| Video dọc cho Shorts hoặc TikTok | Đặt 9:16 ngay từ đầu, đừng sinh 16:9 rồi cắt |
+| Tỉ lệ lạ như 4:3, 21:9, hoặc số đo riêng | Sinh 16:9 rồi qua Video Resizer. Đo hai lần không thấy trừ credit, nhưng Flow vẫn cảnh báo `This Tool may consume credits` |
+| Chữ tiếng Việt chính xác trên hình | Type Overlays, hoặc dựng bằng HyperFrames |
+| Thoại tiếng Việt nghe tự nhiên | Sinh video không lồng tiếng, lồng tiếng riêng rồi ghép |
+| Một video ra nhiều thứ tiếng | Công cụ dịch video đa ngôn ngữ và lip sync, xem `other-routes.md` mục `3.` |
+| Video từ tài liệu dài | Gemini Notebook, mục Video Overview |
+| Chữ động, biểu đồ, đồ hoạ dữ liệu | HyperFrames, xem `hyperframes.md` |
+| Một cảnh không cắt dài hơn 10 giây | Trong Flow thì chỉ Veo 3.1 Lite nối dài được, mỗi lần 8 giây. Cần dài hơn nữa thì đi API, Veo cho tới 148 giây và Omni cho tới 40 giây |
+| Sửa một video đã có, giữ phần lớn khung hình | Gemini Omni Flash, video tối đa 10 giây, tốn 40 credit. Nếu chỉ đổi nội dung thì sinh lại rẻ hơn |
+| Cần bản 4K | Nâng độ phân giải, tốn 50 credit và chỉ gói Ultra. Gói Pro dừng ở 1080p |
+| Nối hai ảnh thành một chuyển động | Frames to Video. Trên giao diện hai nút tên là `Start` và `End`, không phải First và Last |
+| Đăng video lên YouTube | Video làm hoàn toàn trong Flow thì chuột phải lên nó rồi chọn `Publish to YouTube`. Script `upload_video.py` của skill KHÔNG tải lên, nó chỉ sinh file metadata |

@@ -1,8 +1,8 @@
 {
   "name": "ai-video-studio",
   "displayName": "AI Video Studio",
-  "version": "1.7.1",
-  "description": "Sản xuất video AI toàn diện qua bốn đường: Google Flow, Gemini API, Gemini Notebook, và Claude Code kết hợp Remotion. Mọi con số trong tài liệu đều đo được, kèm nhãn mức bằng chứng.",
+  "version": "1.8.0",
+  "description": "Sản xuất video AI toàn diện qua 5 đường: HyperFrames (mặc định, mỗi video chỉ viết JSON), Google Flow, Gemini API, Gemini Notebook, và Remotion. Mọi con số trong tài liệu đều đo được, kèm nhãn mức bằng chứng.",
   "author": {
     "name": "ntphiep",
     "url": "https://github.com/ntphiep"
@@ -19,6 +19,7 @@
     "omni",
     "nano-banana",
     "remotion",
+    "hyperframes",
     "tts",
     "shorts",
     "tiktok",

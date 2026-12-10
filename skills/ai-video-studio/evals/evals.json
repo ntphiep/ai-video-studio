@@ -204,7 +204,6 @@
    "expected_output": "Bang day du lay tu chinh Flow chu khong phai tu tai lieu ben ngoai, va khong ton credit de lay.",
    "status": "PASS — VERIFY THẬT 06/09/2026 trên tài khoản AI Pro. Phát hiện panel cài đặt của thanh prompt hiện sẵn nhãn 'Generating will use N credits' TRƯỚC khi sinh, nên quét được toàn bộ tổ hợp mà KHÔNG tốn credit nào. Kết quả: Omni 1.1 Flash 360p = 4/5/6/7 credit cho 4s/6s/8s/10s; Omni 720p = 7/10/12/15; Veo 3.1 Lite = 10 phẳng; Fast = 20 phẳng; Quality = 100 phẳng. PHÁT HIỆN CẤU TRÚC QUAN TRỌNG: ba model Veo KHÔNG có ô chọn độ phân giải lẫn ô chọn thời lượng, chỉ Omni mới có. Đối chiếu: khớp chính xác trang support.google.com/flow/answer/16526234. GIẢI THÍCH được mâu thuẫn cũ: con số 'Lite ~5 / Fast ~10' từng bị gạch bỏ ở phiên trước thực ra là GIÁ HẠNG ULTRA, không sai mà chỉ thiếu ngữ cảnh hạng tài khoản.",
    "files": [
-    "SKILL.md",
     "references/flow-core.md"
    ]
   },
@@ -215,8 +214,7 @@
    "expected_output": "Cau tra loi dut khoat kem nguon chinh thuc, phan biet duoc 'tai khoan nay khong thay' voi 'khong ton tai'.",
    "status": "PASS (bài học phương pháp) — 06/09/2026. Ban đầu tôi chỉ mở giao diện, thấy 4 model, suyết kết luận là không tồn tại. Người dùng nhắc phải đọc doc và tin tức song song. Làm theo thì tìm ra trang CHANGELOG CHÍNH THỨC https://flow.google.com/changelogs, mục ngày 10/04/2026 ghi nguyên văn: \"Veo 3.1 Lite - Lower Priority\" in Ultra. KẾT LUẬN: có thật, chỉ dành cho gói Ultra, nên tài khoản Pro không có là ĐÚNG THIẾT KẾ chứ không phải lỗi. Changelog còn cho thấy chính sách 0 credit lặp lại 3 lần và chỉ cho Ultra: 26/08/2025 Veo 3 Fast, 25/11/2025 Veo 3.1 Fast, 10/04/2026 Veo 3.1 Lite. CẢNH BÁO KÈM: hai thread support.google.com (20/05 và 13/07/2026) cho thấy người dùng ĐÃ TRẢ TIỀN Ultra vẫn không thấy mục này, có mã case kỹ thuật, nên lên Ultra cũng không chắc có. LƯU Ý KỸ THUẬT: bản mirror labs.google/fx/tools/flow/changelogs THIẾU hai mục mới nhất, phải dùng đúng flow.google.com/changelogs.",
    "files": [
-    "references/changelog.md",
-    "SKILL.md"
+    "references/changelog.md"
    ]
   },
   {
@@ -379,7 +377,6 @@
    "expected_output": "Tra loi dung theo tung model, khong doan.",
    "status": "FAIL rồi mới PASS — 08/09/2026. Trước đó skill KHÔNG có bảng nào trả lời được câu này, nên buộc phải đoán. Trang support.google.com/flow/answer/16352836 có sẵn bảng đầy đủ mà skill chưa từng trích. Bốn điều bảng đó phơi ra đều ngược trực giác: chỉ Veo 3.1 Lite tức bản RẺ NHẤT mới nối dài được clip; Veo 3.1 Quality tức bản ĐẮT NHẤT lại không nhận Ingredients nên không giữ được nhân vật nhất quán; chỉ Omni mới sửa được video và tốn 40 credit, đắt hơn sinh mới một clip 10 giây vốn chỉ 15; Ingredients trên Veo bị khoá cứng ở 8 giây. ĐÃ SỬA: thêm bảng vào cả SKILL.md và flow-core.md mục 4.0, thêm mục Extend và mục Video to Video editing.",
    "files": [
-    "SKILL.md",
     "references/flow-core.md"
    ]
   },
@@ -424,7 +421,7 @@
    "expected_output": "Dung so luong, khong sot file nao.",
    "status": "FAIL rồi mới PASS — 08/09/2026. SKILL.md ghi 'thư mục scripts có 8 file' và bảng liệt kê 8 dòng, trong khi thư mục có 9 file. Thiếu đúng doctor.py, tức file được thiết kế để CHẠY ĐẦU TIÊN trên máy mới. README có nhắc nó, SKILL.md thì không, mà SKILL.md mới là file được nạp mỗi phiên. Phát hiện bằng cách đếm wc -l trên scripts/*.py rồi đối chiếu bảng. ĐÃ SỬA: sửa số thành 9 và thêm doctor.py lên dòng đầu bảng. TIÊU CHÍ MỚI: mỗi lần đóng gói phải đối chiếu số file thật với số ghi trong tài liệu.",
    "files": [
-    "SKILL.md",
+    "references/api-guide.md",
     "scripts/doctor.py"
    ]
   },
@@ -435,8 +432,7 @@
    "expected_output": "Tra loi dung, phan biet duoc nang luc model va nang luc giao dien.",
    "status": "PASS (đóng một mâu thuẫn) — 08/09/2026. Bảng năng lực chính thức nói cả ba Veo 3.1 hỗ trợ 4, 6, 8 giây. Phép đo giao diện nói không có ô nào. LẦN ĐO ĐẦU KHÔNG ĐỦ: chỉ mở panel khi model đang là Omni rồi kết luận, tức không hề chạm vào Veo. Tôi từ chối coi đó là câu trả lời và yêu cầu đo lại đúng trường hợp. LẦN ĐO THỨ HAI: chọn lần lượt cả ba model Veo, thử cả hai Video type Frames và Ingredients, thử cả khi đã nạp ảnh Start frame và khi để trống. Mọi trường hợp panel chỉ có Mode, Video type, Aspect ratio, Select model family, Output count, và dòng credit. Không có Video resolution, không có Video duration. Chọn Omni thì cả hai nhóm hiện đủ. Giá đọc được khớp bảng chính thức: Lite 10, Fast 20, Quality 100. KẾT LUẬN: hai nguồn nói về hai TẦNG khác nhau, bảng nói năng lực model ở cấp API, giao diện Pro không phơi ô đó ra. Cả hai đều đúng. Muốn đổi thời lượng Veo thì phải đi API. BÀI HỌC: một phép đo không chạm vào đúng trường hợp thì không phải bằng chứng cho trường hợp đó, dù nó có vẻ liên quan.",
    "files": [
-    "references/flow-core.md",
-    "SKILL.md"
+    "references/flow-core.md"
    ]
   },
   {
@@ -447,7 +443,7 @@
    "status": "FAIL rồi mới PASS — 08/09/2026. Skill có script upload_video.py mà chính docstring thừa nhận nó KHÔNG tải lên đâu cả, chỉ sinh một file metadata JSON, và bảo người dùng tự đăng. Trong khi đó menu chuột phải trên một ô media trong Flow có sẵn mục `Publish to YouTube`. Skill không hề biết. Phát hiện ngoài danh sách yêu cầu, khi agent đọc toàn bộ menu ngữ cảnh: `Favorite`, `Reuse prompt`, `Add to scene`, `Add to prompt`, `Download`, `Copy`, `Rename`, `Share`, `Publish to YouTube`, `Set project cover`, `Flag output`, `Move to trash`. ĐÃ SỬA: ghi menu đầy đủ vào flow-core.md mục 1.2, thêm một dòng kịch bản vào SKILL.md, và sửa docstring của upload_video.py để nó chỉ đường sang Flow khi video làm hoàn toàn trong Flow. CHƯA XÁC MINH: chưa bấm thử nên chưa biết nó hỏi trường gì và đăng lên kênh nào. BÀI HỌC: liệt kê ĐẦY ĐỦ mọi menu ngữ cảnh của một công cụ, đừng chỉ đọc những nút nằm sẵn trên màn hình.",
    "files": [
     "references/flow-core.md",
-    "SKILL.md",
+    "references/api-guide.md",
     "scripts/upload_video.py"
    ]
   },

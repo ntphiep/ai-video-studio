@@ -351,7 +351,7 @@ def main():
                     choices=["360p", "720p", "1080p", "4k"],
                     help="Độ phân giải. Mặc định API là 720p nếu bỏ trống. "
                          "'360p' CHỈ có ở Omni và là mức nháp rẻ nhất, đúng theo "
-                         "Luật vàng số 1 của SKILL.md. Veo không có 360p. "
+                         "luật nháp ở flow-core.md mục 10. Veo không có 360p. "
                          "'4k' không dùng được với --model lite (Veo 3.1 Lite).")
     ap.add_argument("--reference-images", default=None,
                     help="Chỉ áp dụng cho Veo. Đường dẫn ảnh local, cách nhau "

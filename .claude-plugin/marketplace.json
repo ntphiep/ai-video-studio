@@ -13,10 +13,10 @@
         "source": "github",
         "repo": "ntphiep/ai-video-studio"
       },
-      "description": "Sản xuất video AI toàn diện qua bốn đường: Google Flow, Gemini API, Gemini Notebook, và Claude Code kết hợp Remotion.",
+      "description": "Sản xuất video AI toàn diện qua 5 đường: HyperFrames (mặc định, mỗi video chỉ viết JSON), Google Flow, Gemini API, Gemini Notebook, và Remotion.",
       "homepage": "https://github.com/ntphiep/ai-video-studio",
       "license": "MIT",
-      "keywords": ["video", "google-flow", "veo", "gemini", "remotion", "tts"]
+      "keywords": ["video", "hyperframes", "google-flow", "veo", "gemini", "remotion", "tts"]
     }
   ]
 }

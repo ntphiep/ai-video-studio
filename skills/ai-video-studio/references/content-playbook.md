@@ -112,8 +112,8 @@ video Cinematic/ngày" chỉ là lời AI tự khai trong chat, độ tin cậy 
 Flow không kiểm soát được nội dung chữ chính xác (`troubleshooting.md` mục 4,
 phần chữ không phải Latin). Chữ tĩnh hoặc hiệu ứng đơn giản dùng Tool **Type Overlays**, ra đúng
 từng ký tự kể cả dấu tiếng Việt, không trừ credit. Chữ động phức tạp (đếm
-số, biểu đồ, đường tia, nền trong suốt) dùng Remotion, xuất SRT hoặc video
-nền trong suốt rồi ghép ở khâu dựng.
+số, biểu đồ, đường tia) dùng HyperFrames, xem `hyperframes.md`. Cần video
+nền trong suốt để ghép lên cảnh Flow thì dùng Remotion.
 
 ## 5. Muốn làm dạng video X thì đi đường nào, tốn bao nhiêu
 
@@ -136,7 +136,7 @@ support.google.com/flow/answer/16526234.
 | UGC quảng cáo sản phẩm | Nền tảng UGC chuyên dụng hoặc mô phỏng trong Flow | ~15.000đ/nền tảng UGC hoặc ~45 credit Flow/clip 30s [chưa xác minh] |
 | Video đa ngôn ngữ kèm lip sync | VMEG | 180 credit/3 ngôn ngữ, 60 credit Lip Sync, 60 credit/ngôn ngữ thêm, 6 credit/phút transcription |
 | Video dựng từ tài liệu có sẵn | Gemini Notebook | [chưa xác minh, chưa thấy bảng giá trên màn hình] |
-| Chữ động phức tạp, đếm số, biểu đồ | Remotion | Không dùng credit Flow, chi phí API riêng, xem `other-routes.md` |
+| Faceless hoặc explainer từ screenshot thật, chữ động, đếm số, biểu đồ | HyperFrames, xem `hyperframes.md` | 0 credit, render trên máy, giọng edge-tts miễn phí `[live 11/12/2026]` |
 
 Ba dòng sửa video/nâng độ phân giải ở trên đọc trực tiếp từ bảng giá chính thức
 `support.google.com/flow/answer/16526234`, đối chiếu với phép đo trực tiếp trên giao diện

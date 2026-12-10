@@ -163,6 +163,81 @@ def test_retry_delay() -> None:
          gv._retry_delay({"error": {"details": [{"retryDelay": "abc"}]}}) is None)
 
 
+def test_phu_de() -> None:
+    print("\nChia phụ đề của render_hyperframes.py")
+    import render_hyperframes as rh
+
+    def tu(*ds):
+        return [{"text": x, "t": k * 0.3, "e": k * 0.3 + 0.25} for k, x in enumerate(ds)]
+
+    # edge-tts trả từ không kèm dấu câu; số từ khớp thì phải lấy lại chữ của kịch bản.
+    cum = rh.gom_phu_de(tu("Ôn", "thi", "cert", "AWS", "đọc", "mãi"), "Ôn thi cert AWS, đọc mãi.")
+    kiem("giữ dấu câu của kịch bản", cum[0][-1]["text"] == "AWS,", f"cụm đầu kết thúc bằng {cum[0][-1]['text']!r}")
+    kiem("ngắt cụm ở dấu phẩy khi cụm đã đủ dài", [len(c) for c in cum] == [4, 2], f"{[len(c) for c in cum]}")
+    kiem("thay chữ mà giữ nguyên mốc thời gian", cum[0][1]["t"] == 0.3 and cum[0][1]["e"] == 0.55)
+    # edge-tts tách token thì dùng chữ của edge-tts, không được ghép sai chữ vào sai mốc.
+    cum = rh.gom_phu_de(tu("SAP", "C02", "Hub"), "SAP-C02 Hub")
+    kiem("lệch số từ thì giữ chữ của edge-tts", [w["text"] for w in cum[0]] == ["SAP", "C02", "Hub"])
+    # Một token bị bỏ và một token bị tách bù nhau về số lượng: vẫn phải giữ chữ của edge-tts.
+    cum = rh.gom_phu_de(tu("SAP", "C02", "Hub", "có"), "SAP-C02 Hub có thể")
+    kiem("số từ khớp nhưng chữ lệch thì giữ chữ của edge-tts",
+         [w["text"] for w in cum[0]] == ["SAP", "C02", "Hub", "có"])
+    cum = rh.gom_phu_de(tu("ba", "website", "miễn", "phí"), "ba website – miễn phí.")
+    kiem("bỏ token chỉ có dấu câu trước khi so", cum[0][-1]["text"] == "phí.", f"{cum[0][-1]['text']!r}")
+    cum = rh.gom_phu_de(tu(*["từ"] * 23), " ".join(["từ"] * 23))
+    kiem("không cụm nào vượt giới hạn số từ", max(len(c) for c in cum) <= rh.CAP_WORDS
+         and sum(len(c) for c in cum) == 23, f"{[len(c) for c in cum]}")
+    dai = ["certification-" + str(k) for k in range(8)]
+    cum = rh.gom_phu_de(tu(*dai), " ".join(dai))
+    kiem("không cụm nào vượt giới hạn ký tự",
+         max(len(" ".join(w["text"] for w in c)) for c in cum) <= rh.CAP_CHARS, f"{[len(c) for c in cum]}")
+
+
+def test_moc_thoi_gian() -> None:
+    print("\nMốc thời gian của render_hyperframes.py, không gọi edge-tts hay ffprobe")
+    import json
+    import re
+    import tempfile
+    from pathlib import Path
+    import render_hyperframes as rh
+
+    am = {"Một hai ba bốn, năm sáu bảy.": 2.4, "Tám chín.": 1.1, "Mười mười một mười hai.": 1.7}
+
+    def gia_doc_loi(text, giong, toc_do, mp3):
+        mp3.write_bytes(text.encode())
+        return [{"text": x, "t": k * 0.3, "e": k * 0.3 + 0.25} for k, x in enumerate(text.split())]
+
+    goc = rh.doc_loi, rh.do_dai
+    rh.doc_loi, rh.do_dai = gia_doc_loi, lambda f, luong=None: am[f.read_text(encoding="utf-8")]
+    try:
+        with tempfile.TemporaryDirectory() as thu_muc:
+            proj = Path(thu_muc)
+            spec = {"scenes": [{"title": f"Cảnh {k}", "say": x} for k, x in enumerate(am, 1)]}
+            data = rh.dung_project(spec, proj / "kich-ban.json", proj)
+            trang = (proj / "index.html").read_text(encoding="utf-8")
+    finally:
+        rh.doc_loi, rh.do_dai = goc
+
+    canh = data["scenes"]
+    kiem("các cảnh nối liền nhau", all(abs(a["start"] + a["dur"] - b["start"]) < 1e-6
+                                       for a, b in zip(canh, canh[1:])))
+    kiem("tổng thời lượng bằng tổng các cảnh", abs(sum(c["dur"] for c in canh) - data["total"]) < 1e-6,
+         f"{data['total']}")
+    kiem("cảnh 1 dài bằng giọng cộng nghỉ", abs(canh[0]["dur"] - (2.4 + rh.GAP)) < 1e-6)
+    kiem("cảnh cuối giữ thêm TAIL", abs(canh[-1]["dur"] - (rh.LEAD + 1.7 + rh.TAIL)) < 1e-6)
+    kiem("tấm chuyển cảnh bắt đầu trước nhát cắt nửa thời lượng",
+         [w["start"] for w in data["wipes"]] == [round(c["start"] - rh.WIPE / 2, 3) for c in canh[1:]])
+    clip = [(c, float(b), float(d)) for c, b, d in
+            re.findall(r'id="(c\d+-\d+)" class="clip cap" data-start="([\d.]+)" data-duration="([\d.]+)"', trang)]
+    for k, c in enumerate(canh, 1):
+        cua = [x for x in clip if x[0].startswith(f"c{k}-")]
+        lien = all(abs(a[1] + a[2] - b[1]) < 1e-9 for a, b in zip(cua, cua[1:]))
+        kiem(f"phụ đề cảnh {k} nối liền, phủ đúng cả cảnh", lien and abs(cua[0][1] - c["start"]) < 1e-9
+             and abs(cua[-1][1] + cua[-1][2] - c["start"] - c["dur"]) < 2e-3, f"{cua}")
+    kiem("không còn placeholder nào trong HTML", not re.search(r"__(DURATION|ACCENT|BODY|DATA)__", trang))
+    json.loads(re.search(r"const D = (\{.*\});", trang).group(1))
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Tu kiem logic offline cua skill")
     p.add_argument("-v", "--verbose", action="store_true")
@@ -172,6 +247,8 @@ def main() -> int:
     test_poll(d.verbose)
     test_get_khong_nem()
     test_retry_delay()
+    test_phu_de()
+    test_moc_thoi_gian()
 
     print(f"\n{_DAT} đạt, {len(_LOI)} hỏng")
     if _LOI:

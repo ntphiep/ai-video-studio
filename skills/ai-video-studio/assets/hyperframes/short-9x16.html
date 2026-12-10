@@ -1,0 +1,155 @@
+<!doctype html>
+<!--
+  Template video dọc 1080x1920 cho HyperFrames 0.10.31, dùng bởi scripts/render_hyperframes.py.
+  Script thay 4 placeholder: DURATION, ACCENT, BODY (markup các clip), DATA (mốc thời gian),
+  mỗi tên viết kèm hai dấu gạch dưới ở hai đầu.
+  Muốn đổi giao diện cho mọi video thì sửa file này, đừng sửa HTML sinh ra trong project tạm.
+  Luật của HyperFrames cần giữ: mọi chuyển động nằm trên một timeline GSAP paused, không tween
+  display hay visibility của phần tử .clip, không đặt CSS transform lên phần tử GSAP sẽ transform.
+-->
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Be Vietnam Pro";
+        src: url("assets/fonts/BeVietnamPro-Medium.ttf");
+        font-weight: 500;
+      }
+      @font-face {
+        font-family: "Be Vietnam Pro";
+        src: url("assets/fonts/BeVietnamPro-ExtraBold.ttf");
+        font-weight: 800;
+      }
+      :root {
+        --bg: #0b0d12;
+        --ink: #f4f1ea;
+        --muted: #9aa3b2;
+        --accent: __ACCENT__;
+        --teal: #2dd4bf;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      #root {
+        position: relative; width: 1080px; height: 1920px; overflow: hidden;
+        font-family: "Be Vietnam Pro", sans-serif; color: var(--ink);
+      }
+
+      /* Nền: lưới mảnh và hai quầng màu trôi chậm, để khung không bao giờ đứng yên. */
+      .bg { position: absolute; inset: 0; background: var(--bg); }
+      #grid {
+        position: absolute; left: 0; top: -144px; width: 1080px; height: 2208px;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+        background-size: 72px 72px;
+      }
+      .blob { position: absolute; width: 1000px; height: 1000px; border-radius: 50%; }
+      #blob-a { left: -380px; top: -260px;
+        background: radial-gradient(circle, color-mix(in srgb, var(--accent) 38%, transparent) 0%, transparent 62%); }
+      #blob-b { left: 420px; top: 1180px;
+        background: radial-gradient(circle, rgba(45, 212, 191, 0.24) 0%, transparent 62%); }
+
+      /* Thanh tiến độ kiểu stories, nằm trên vùng an toàn nên chỉ là trang trí. */
+      #progress { position: absolute; left: 60px; top: 200px; width: 960px; height: 8px; display: flex; gap: 10px; }
+      .seg { position: relative; flex: 1; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+      .seg-f { position: absolute; inset: 0; background: var(--accent); transform-origin: 0 50%; }
+
+      /* Một cảnh. Chữ giữ trong vùng an toàn chung của TikTok, Reels, Shorts: x 120..888, y 288..1248. */
+      .scene { position: absolute; inset: 0; }
+      .scene-in { position: absolute; inset: 0; }
+      .head { position: absolute; left: 120px; top: 300px; width: 768px; display: flex;
+        justify-content: space-between; align-items: baseline; font-size: 28px; font-weight: 500; color: var(--muted); }
+      .num { font-weight: 800; color: var(--accent); letter-spacing: 2px; }
+      .num i { font-style: normal; color: var(--muted); font-weight: 500; }
+      .title { position: absolute; left: 120px; top: 362px; width: 768px; font-size: 70px; line-height: 1.16;
+        font-weight: 800; letter-spacing: -0.5px; transform-origin: 0 0; }
+      .tw { display: inline-block; }
+      .card { position: absolute; left: 60px; top: 640px; width: 960px; height: 480px; border-radius: 28px; overflow: hidden;
+        background: #151821; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(255, 255, 255, 0.08); }
+      .card img { position: absolute; left: 0; top: 0; width: 960px; height: auto; transform-origin: 50% 0; }
+
+      /* Cảnh không có ảnh, thường là lời kêu gọi cuối: chữ to, đứng giữa vùng an toàn. */
+      .solo .title { top: 560px; font-size: 92px; }
+      .bar { display: block; margin-top: 48px; width: 360px; height: 14px; border-radius: 7px;
+        background: var(--accent); transform-origin: 0 50%; }
+
+      /* Số cảnh cỡ lớn viền mảnh ở nửa dưới, nơi giao diện của nền tảng phủ lên: chỉ là trang trí. */
+      .big { position: absolute; left: 40px; top: 1250px; font-size: 560px; line-height: 1; font-weight: 800;
+        color: transparent; -webkit-text-stroke: 3px rgba(255, 255, 255, 0.08); letter-spacing: -20px; }
+
+      /* Phụ đề theo lời đọc, từng từ sáng lên đúng lúc được đọc. Dưới y 840 thanh nút của TikTok
+         lấn vào, vùng an toàn chỉ còn x 120..780, nên khung phụ đề rộng 660px. */
+      .cap { position: absolute; left: 120px; top: 1136px; width: 660px; height: 112px;
+        display: flex; align-items: center; }
+      .cap-in { font-size: 42px; line-height: 1.3; font-weight: 800; }
+      .cw { display: inline-block; color: var(--ink); }
+
+      /* Chuyển cảnh: một tấm màu quét từ dưới lên che nhát cắt. */
+      .wipe { position: absolute; inset: 0; overflow: hidden; z-index: 10; }
+      .wipe-p { position: absolute; left: -60px; top: 0; width: 1200px; height: 1920px; background: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="1080" data-height="1920">
+      <div class="bg"></div>
+      <div id="grid"></div>
+      <div id="blob-a" class="blob"></div>
+      <div id="blob-b" class="blob"></div>
+__BODY__
+    </div>
+    <script>
+      const D = __DATA__;
+      const ACCENT = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+      const INK = "#f4f1ea";
+      const tl = gsap.timeline({ paused: true });
+
+      tl.fromTo("#blob-a", { x: 0, y: 0 }, { x: 260, y: 300, duration: D.total, ease: "sine.inOut" }, 0);
+      tl.fromTo("#blob-b", { x: 0, y: 0 }, { x: -320, y: -260, duration: D.total, ease: "sine.inOut" }, 0);
+      tl.fromTo("#grid", { y: 0 }, { y: 144, duration: D.total, ease: "none" }, 0);
+
+      D.scenes.forEach((s, i) => {
+        const a = i === 0 ? 0 : s.start + 0.22;
+        tl.fromTo(`#p${i + 1}-f`, { scaleX: 0 }, { scaleX: 1, duration: s.dur, ease: "none" }, s.start);
+        tl.fromTo(`#${s.id}-big`, { y: 80 }, { y: -80, duration: s.dur, ease: "none" }, s.start);
+        if (i === 0) {
+          // Khung đầu là thumbnail: chữ phải có sẵn, chỉ nảy nhẹ.
+          tl.fromTo(`#${s.id}-title`, { scale: 1.05 }, { scale: 1, duration: 0.9, ease: "power2.out" }, 0);
+        } else {
+          tl.fromTo(`#${s.id}-head`, { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, a);
+          tl.fromTo(`#${s.id}-title .tw`, { opacity: 0, y: 46 },
+            { opacity: 1, y: 0, duration: 0.5, stagger: 0.055, ease: "power3.out" }, a);
+        }
+        if (s.img) {
+          tl.fromTo(`#${s.id}-card`, { opacity: i === 0 ? 1 : 0, y: i === 0 ? 0 : 90, scale: i === 0 ? 1 : 0.94 },
+            { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out" }, i === 0 ? 0 : a + 0.25);
+          // Ken Burns: trượt dọc trang web và zoom nhẹ suốt cảnh.
+          tl.fromTo(`#${s.id}-img`, { y: 0, scale: 1 }, { y: -s.pan, scale: 1.07, duration: s.dur, ease: "sine.inOut" }, s.start);
+        } else {
+          tl.fromTo(`#${s.id}-bar`, { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: "power3.out" }, a + 0.45);
+        }
+      });
+
+      D.caps.forEach((c) => {
+        // Cụm chỉ trượt lên, độ mờ để cho từng từ: captions.md của HyperFrames dặn không fade cả hai.
+        if (c.start > 0) {
+          tl.fromTo(`#${c.id}-in`, { y: 22 }, { y: 0, duration: 0.18, ease: "power2.out" }, c.start);
+        }
+        c.words.forEach((w) => {
+          tl.fromTo(`#${w.id}`, { opacity: 0.38, color: INK }, { opacity: 1, color: ACCENT, duration: 0.08 }, w.t);
+          // Từ ngắn hơn 0,08 giây thì hai tween chồng nhau, nên lùi điểm trả màu.
+          tl.to(`#${w.id}`, { color: INK, duration: 0.16 }, Math.max(w.e, w.t + 0.08));
+        });
+      });
+
+      D.wipes.forEach((w) => {
+        tl.fromTo(`#${w.id}-p`, { yPercent: 100 }, { yPercent: -100, duration: w.dur, ease: "power2.inOut" }, w.start);
+      });
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

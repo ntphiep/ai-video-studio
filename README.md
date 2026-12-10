@@ -1,6 +1,6 @@
 # AI Video Studio
 
-Plugin cho Claude Code, gói một skill sản xuất video AI qua bốn đường khác nhau.
+Plugin cho Claude Code, gói một skill sản xuất video AI qua 5 đường khác nhau.
 Điểm khác biệt của skill này nằm ở **kỷ luật bằng chứng**: mọi con số trong tài
 liệu đều kèm nhãn cho biết nó đến từ đâu, và những chỗ chưa kiểm chứng được ghi
 thẳng là chưa kiểm chứng thay vì đoán cho đủ.
@@ -21,45 +21,59 @@ python skills/ai-video-studio/scripts/doctor.py
 Lệnh này liệt kê thứ đang có, thứ còn thiếu, và thiếu thì cài bằng lệnh nào trên
 đúng hệ điều hành của bạn.
 
-## Bốn đường sản xuất
+## 5 đường sản xuất
 
 | Đường | Dùng khi | Chi phí |
 |---|---|---|
-| Google Flow qua giao diện | Cần chất lượng điện ảnh, có thoại, giữ nhân vật qua nhiều cảnh | Credit Flow |
+| HyperFrames, mặc định | Faceless, explainer, motion graphics, chữ động; mỗi video chỉ viết file kịch bản JSON | 0 đồng, render trên máy |
+| Google Flow qua giao diện | Cảnh quay AI có nhân vật, thoại, giữ nhân vật qua nhiều cảnh | Credit Flow |
 | Gemini API | Tự động hoá bằng code, sinh hàng loạt | Tính theo giây hoặc token |
 | Gemini Notebook | Biến tài liệu dài thành video giảng giải | Chưa xác minh |
-| Claude Code với Remotion | Motion graphics, chữ động, đồ hoạ dữ liệu | Không tốn credit Flow |
+| Claude Code với Remotion | Sửa tiếp project Remotion có sẵn | Tốn token vì mỗi video viết lại component React |
+
+Script `skills/ai-video-studio/scripts/render_hyperframes.py` đi từ file kịch bản JSON tới
+MP4 dọc 1080x1920:
+
+```bash
+python skills/ai-video-studio/scripts/render_hyperframes.py kich-ban.json video.mp4
+```
+
+Script đọc lời bằng edge-tts, sinh composition từ template có sẵn, render bằng
+`hyperframes` 0.10.31, rồi đo độ dài và trích khung để kiểm tra. Chi tiết ở
+`references/hyperframes.md`.
 
 ## Điều kiện chạy
 
-Bắt buộc: Python 3.9 trở lên, `ffmpeg` và `ffprobe` trong PATH, và một khoá
-Gemini API đặt ở biến môi trường `GEMINI_API_KEY` hoặc file `~/.gemini_key`.
-
-Tuỳ chọn: `node` cùng `npx` nếu muốn đi đường Remotion, `yt-dlp` nếu muốn tải
-video tham khảo, `curl` để tải file từ URL ký tên của Flow.
+| Mức | Cần gì |
+|---|---|
+| Bắt buộc | Python 3.9 trở lên; `ffmpeg` và `ffprobe` trong PATH |
+| Đường HyperFrames | Node 22.19 trở lên cùng `npx`; `pip install edge-tts` |
+| Đường Gemini API | Khoá Gemini API ở environment variable `GEMINI_API_KEY` hoặc file `~/.gemini_key` |
+| Tuỳ chọn | `yt-dlp` để tải video tham khảo; `curl` để tải file từ URL ký tên của Flow |
 
 Skill không nhúng cứng khoá vào bất kỳ file nào, và không chứa đường dẫn riêng
 của máy nào.
 
 ## Nội dung
 
-```
-skills/ai-video-studio/
-├── SKILL.md                      bản đồ điều hướng, nạp mỗi phiên
-├── references/
-│   ├── flow-core.md              giao diện Flow, model, credit, Character, Agent
-│   ├── flow-tools.md             62 công cụ trong Flow và cách tự tạo công cụ mới
-│   ├── prompt-library.md         thư viện prompt nguyên văn, gom theo mục đích
-│   ├── style-library.md          phong cách hình ảnh và cách sao chép style
-│   ├── format-and-export.md      tỉ lệ khung hình, đổi tỉ lệ, lệnh ffmpeg đã chạy thử
-│   ├── other-routes.md           Remotion, Gemini Notebook, dịch đa ngôn ngữ, làm MV
-│   ├── api-guide.md              Veo, Omni, Nano Banana, TTS, Lyria
-│   ├── troubleshooting.md        lỗi và cạm bẫy, tra cứu nhanh
-│   ├── changelog.md              dòng thời gian chính thức của Google Flow
-│   └── content-playbook.md       chọn dạng nội dung và ước chi phí
-├── scripts/                      9 script Python cho đường API
-└── evals/evals.json              49 bản ghi kiểm thử, giữ cả những lần từng sai
-```
+| Đường dẫn trong `skills/ai-video-studio/` | Nội dung |
+|---|---|
+| `SKILL.md` | Bản đồ điều hướng, nạp mỗi phiên, khoảng 5 KB |
+| `references/hyperframes.md` | Đường HyperFrames: JSON, template, cài đặt, số đo thật |
+| `references/style-rules.md` | Luật style của người dùng, thêm dòng mới mỗi lần bị chê |
+| `references/flow-core.md` | Giao diện Flow, model, credit, Character, Agent, giới hạn cứng |
+| `references/flow-tools.md` | 62 công cụ trong Flow và cách tự tạo công cụ mới |
+| `references/prompt-library.md` | Thư viện prompt nguyên văn, gom theo mục đích |
+| `references/style-library.md` | Phong cách hình ảnh và cách sao chép style |
+| `references/format-and-export.md` | Tỉ lệ khung hình, đổi tỉ lệ, lệnh ffmpeg đã chạy thử |
+| `references/other-routes.md` | Remotion, Gemini Notebook, dịch đa ngôn ngữ, video ca nhạc |
+| `references/api-guide.md` | Veo, Omni, Nano Banana, Gemini text-to-speech, Lyria, bảng mọi script |
+| `references/troubleshooting.md` | Lỗi và cạm bẫy, tra cứu nhanh |
+| `references/changelog.md` | Dòng thời gian chính thức của Google Flow |
+| `references/content-playbook.md` | Chọn dạng nội dung và ước chi phí |
+| `assets/hyperframes/` | Template `short-9x16.html` và font Be Vietnam Pro kèm license OFL |
+| `scripts/` | 16 script Python |
+| `evals/evals.json` | 49 bản ghi eval, giữ cả những lần từng sai |
 
 ## Cách đọc nhãn bằng chứng
 
@@ -90,7 +104,7 @@ Không có nguồn nào một mình là đủ. Trang `flow.google.com/changelogs
 tính năng giao diện có từ bao giờ và cho gói nào, nhưng nó đi chậm hơn blog chính
 thức: ngày 08/09/2026 trang đó vẫn dừng ở mục ngày 26/08/2026 trong khi blog và
 changelog của Gemini API đã có sáu mục mới. Bản mirror ở `labs.google` còn thiếu
-mục mới nhất. Vì vậy skill đọc bốn nguồn song song, liệt kê đầy đủ trong SKILL.md.
+mục mới nhất. Vì vậy skill đọc bốn nguồn song song, liệt kê đầy đủ trong `references/changelog.md` mục "Quy tắc sử dụng trang này".
 
 ## Bộ eval
 

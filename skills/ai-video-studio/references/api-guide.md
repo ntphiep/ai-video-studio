@@ -8,18 +8,19 @@ này gộp và thay thế trọn ba file cũ đã bị gỡ khỏi skill. Chuy�
 <!-- MUCLUC:BAT-DAU (sinh bang scripts/gen_toc.py, dung sua tay) -->
 **Mục lục** (số dòng để đọc thẳng đúng đoạn, không cần nạp cả file)
 
-- 0. Cảnh báo đầu tiên: Google chạy song song ba họ API khác cú pháp — dòng 25
-- Base URL — dòng 39
-- 1. Video: Veo 3.1 — dòng 45
-- 2. Video: Gemini Omni Flash (khác Veo, dùng Interactions API) — dòng 113
-- 3. Ảnh: Nano Banana — dòng 259
-- 4. TTS: Gemini Flash TTS — dòng 282
-- 5. Nhạc: Lyria — dòng 335
-- 6. Text: viết kịch bản — dòng 349
-- 7. Bảng model hiện hành (kết quả gọi API thật, `models.list`, 06/09/2026) — dòng 359
-- 8. Rate limit và lỗi, chỉ ghi phần có căn cứ — dòng 374
-- 9. Giá — dòng 391
-- Tự soát nguồn — dòng 410
+- 0. Cảnh báo đầu tiên: Google chạy song song ba họ API khác cú pháp — dòng 26
+- Base URL — dòng 40
+- 1. Video: Veo 3.1 — dòng 46
+- 2. Video: Gemini Omni Flash (khác Veo, dùng Interactions API) — dòng 114
+- 3. Ảnh: Nano Banana — dòng 260
+- 4. TTS: Gemini Flash TTS — dòng 283
+- 5. Nhạc: Lyria — dòng 336
+- 6. Text: viết kịch bản — dòng 350
+- 7. Bảng model hiện hành (kết quả gọi API thật, `models.list`, 06/09/2026) — dòng 360
+- 8. Rate limit và lỗi, chỉ ghi phần có căn cứ — dòng 375
+- 9. Giá — dòng 392
+- 10. Script trong `scripts/` — dòng 411
+- Tự soát nguồn — dòng 478
 
 <!-- MUCLUC:KET-THUC -->
 ## 0. Cảnh báo đầu tiên: Google chạy song song ba họ API khác cú pháp
@@ -406,6 +407,73 @@ Google Cloud/AI Studio, chỉ dùng để ước lượng thô:
 Lyria 3 Clip khoảng $0.04/bài, Lyria 3 Pro khoảng $0.08/bài. Giá TTS: input
 $1.00/1M text token, output $20.00/1M audio token (1 giây âm thanh khoảng 25
 audio token). Toàn bộ mục giá `[chưa xác minh lại lần này]`.
+
+## 10. Script trong `scripts/`
+
+Chuyển từ `SKILL.md` ngày 11/12/2026. Bảng dưới liệt kê từng file theo việc.
+
+| Script | Làm gì |
+|---|---|
+| `doctor.py` | **Chạy đầu tiên trên máy mới.** Kiểm tra Python, khoá API, ffmpeg, ffprobe, node, npx, yt-dlp, curl, gói Python, rồi nói thiếu gì và cài bằng lệnh nào trên đúng hệ điều hành |
+| `render_hyperframes.py` | Đường HyperFrames: kịch bản JSON thành MP4 dọc, xem `hyperframes.md` |
+| `config.py` | Đọc key từ environment variable `GEMINI_API_KEY` hoặc `~/.gemini_key`, giữ danh sách model |
+| `write_script.py` | Sinh kịch bản và chia shot, xuất ra `spec.json` |
+| `generate_image.py` | Sinh ảnh bằng Nano Banana |
+| `generate_video.py` | Sinh một clip bằng Veo hoặc Omni. Có `--resolution` và `--reference-images`, và tự chặn trước các tổ hợp tham số mà API sẽ từ chối |
+| `generate_audio.py` | Sinh giọng đọc bằng Gemini TTS (text-to-speech) và nhạc nền bằng Lyria |
+| `assemble_video.py` | Nối clip, trộn tiếng, đổi tỉ lệ, xuất bản cuối. **Dừng và báo** nếu các clip khác độ phân giải; lời đọc dài hơn hình thì giữ khung cuối cho đủ tiếng và in cảnh báo kèm số giây |
+| `upload_video.py` | Chỉ sinh file metadata JSON, không tải lên đâu cả |
+| `pipeline.py` | Điều phối các bước trên theo `spec.json`, dừng ngay khi một bước con lỗi |
+| `review_video.py` | Chấm video đã render bằng số đo `ffmpeg`, xem mục con bên dưới |
+| `gen_toc.py` | Bảo trì. Sinh lại mục lục kèm số dòng cho mọi file trong `references/`. **Chạy lại sau mỗi lần sửa file reference**. `--check` chỉ báo lệch mà không ghi |
+| `selftest.py` | Bảo trì. Tự kiểm tra logic dễ vỡ, chạy offline trong một giây, không tốn credit: vòng chờ operation của `generate_video.py` (credit đã bị trừ trước khi vòng chờ bắt đầu) và cách chia phụ đề của `render_hyperframes.py` |
+| `fetch_stock.py` | Tuỳ chọn, cần `PEXELS_API_KEY`. Tải ảnh và video stock từ Pexels làm B-roll. Cảnh nào không cần nhân vật nhất quán thì lấy stock, đừng sinh bằng Veo |
+| `generate_image_cf.py` | Tuỳ chọn, cần `CLOUDFLARE_ACCOUNT_ID` và `CLOUDFLARE_API_TOKEN`. Sinh ảnh bằng FLUX.1 schnell trên Cloudflare Workers AI, 10.000 Neuron mỗi ngày miễn phí. **KHÔNG nhận ảnh tham khảo nên không giữ được nhân vật nhất quán** |
+| `generate_audio_edge.py` | Giọng đọc miễn phí có tiếng Việt qua edge-tts. **Không phải API chính thức của Microsoft**, là bản dịch ngược dịch vụ Read Aloud của Edge, có thể bị chặn bất cứ lúc nào |
+
+Chạy từng bước một, đừng chạy hết một lượt, vì mỗi bước đường API đều tốn tiền:
+
+```bash
+python pipeline.py --spec spec.json --stage video --model omni
+```
+
+`generate_video.py` gọi Omni qua `POST /v1beta/interactions` và đặt tỉ lệ khung hình bằng
+`response_format.aspect_ratio`. Trước ngày 08/09/2026 nó ghi tỉ lệ vào giữa câu prompt
+tiếng Anh, đó là một lỗi thật đã sửa.
+
+### Chấm video trước khi đăng
+
+`review_video.py` đo video bằng `ffmpeg` và `ffprobe`, không gọi API, không tốn credit:
+
+```
+python review_video.py video.mp4 --nen-tang youtube
+```
+
+| Thứ được đo | Ý nghĩa |
+|---|---|
+| Độ ồn tích hợp, đơn vị Loudness Units Full Scale | Mốc `-14` mang nhãn `[chưa xác minh]`: chưa tìm được trang chính thức nào của Google công bố con số này |
+| Tỉ lệ thời lượng đứng hình | Thước đo "trông có giống slide không" |
+| Số đoạn khung đen | Đoạn đen dài từ 0,5 giây |
+| Độ lệch giữa hình và tiếng | Lệch quá 0,5 giây thì báo lưu ý |
+| Thông số kỹ thuật | So với chuẩn nền tảng khi có `--nen-tang` |
+
+Script **cố ý không cho điểm tổng**. Đọc source code lệnh `/review-video` của
+`remotion-superpowers` ngày 09/09/2026 thấy nó là 145 dòng văn xuôi không có dòng code thực
+thi nào, và con số "Overall Score 1-10" không được định nghĩa ở đâu trong repo. Một con số
+gộp che mất thứ đang thật sự sai, nên ở đây chỉ có số đo.
+
+### Kiểm tra frontmatter của `SKILL.md`
+
+`claude plugin validate` **không** kiểm tra giới hạn `description`, nên dùng validator tham
+chiếu của Anthropic:
+
+```
+PYTHONUTF8=1 python <path>/skill-creator/scripts/quick_validate.py <skill-dir>
+```
+
+Đọc source code validator ngày 09/09/2026: giới hạn 1024 của `description` đếm **ký tự chứ
+không phải byte**, và nó cấm **mọi** dấu `<` `>`. Trên Windows bắt buộc đặt `PYTHONUTF8=1`,
+nếu không validator đọc file bằng cp1252 rồi dừng lỗi giữa chừng.
 
 ## Tự soát nguồn
 

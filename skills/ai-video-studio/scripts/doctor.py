@@ -12,6 +12,7 @@ Mã thoát: 0 nếu đủ điều kiện chạy đường API, 1 nếu thiếu t
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -87,9 +88,10 @@ def kiem_key(ten_env, ten_file, mo_ta, cach_lay, bat_buoc=True):
 def kiem_api_key():
     return kiem_key(
         "GEMINI_API_KEY", ".gemini_key",
-        "Khoá gọi Gemini API, cần cho đường B",
+        "Khoá gọi Gemini API, cần cho đường Gemini API",
         "Lấy khoá tại https://aistudio.google.com/apikey rồi đặt "
         "biến môi trường GEMINI_API_KEY, hoặc ghi vào file ~/.gemini_key",
+        bat_buoc=False,
     )
 
 
@@ -101,6 +103,16 @@ def kiem_goi_python(ten_goi, mo_ta, cach_cai):
            "co": co, "duong_dan": None, "version": None}
     if not co:
         ket["cach_cai"] = cach_cai
+    return ket
+
+
+def kiem_node():
+    """Node cho đường HyperFrames: package hyperframes 0.10.31 khai báo engines node >=22.19.0."""
+    ket = kiem_lenh("node", False, "Cần cho đường HyperFrames (bản 22.19 trở lên) và đường Remotion")
+    so = [int(x) for x in re.findall(r"\d+", ket["version"] or "")[:2]]
+    if ket["co"] and so and tuple(so) < (22, 19):
+        ket["co"] = False
+        ket["cach_cai"] = f"Đang có {ket['version']}, cần nâng lên Node 22.19 trở lên"
     return ket
 
 
@@ -120,8 +132,8 @@ def chay():
         kiem_api_key(),
         kiem_lenh("ffmpeg", True, "Ghép, đổi tỉ lệ, xuất video"),
         kiem_lenh("ffprobe", True, "Đo kích thước và thời lượng, dùng để tự kiểm chứng"),
-        kiem_lenh("node", False, "Cần cho đường D, tức Remotion"),
-        kiem_lenh("npx", False, "Cần cho đường D, tức Remotion", co_version=False),
+        kiem_node(),
+        kiem_lenh("npx", False, "Cần cho đường HyperFrames và đường Remotion", co_version=False),
         kiem_lenh("yt-dlp", False, "Chỉ cần khi muốn tải video tham khảo về học"),
         kiem_lenh("curl", False, "Tải file từ URL ký tên của Flow"),
         # Ba đường miễn phí dưới đây đều tuỳ chọn. Thiếu chúng thì skill vẫn
@@ -149,7 +161,7 @@ def chay():
         ),
         kiem_goi_python(
             "edge_tts",
-            "Tuỳ chọn. Giọng đọc miễn phí có tiếng Việt, dùng cho bản nháp",
+            "Giọng đọc miễn phí có tiếng Việt, bắt buộc cho render_hyperframes.py",
             "pip install edge-tts",
         ),
         kiem_goi_python(
@@ -159,6 +171,14 @@ def chay():
         ),
     ]
     return kq
+
+
+# Mỗi đường sản xuất cần gì ngoài python, ffmpeg, ffprobe. Đường Flow chỉ cần trình duyệt.
+DUONG = {
+    "Đường HyperFrames (mặc định)": ["node", "npx", "edge_tts"],
+    "Đường Gemini API": ["GEMINI_API_KEY"],
+    "Đường Remotion": ["node", "npx"],
+}
 
 
 def in_bang(kq):
@@ -179,7 +199,11 @@ def in_bang(kq):
     if thieu_bb:
         print(f"THIẾU thứ bắt buộc: {', '.join(thieu_bb)}. Cài xong hãy chạy lại.")
     else:
-        print("Đủ điều kiện chạy đường API và đường dựng bằng ffmpeg.")
+        print("Đủ thứ bắt buộc: python, ffmpeg, ffprobe.")
+    co = {k["ten"] for k in kq if k["co"]}
+    for duong, can in DUONG.items():
+        thieu = [x for x in can if x not in co]
+        print(f"{duong}: {'sẵn sàng' if not thieu else 'thiếu ' + ', '.join(thieu)}")
     if thieu_tc:
         print(f"Thiếu tuỳ chọn: {', '.join(thieu_tc)}. Chỉ ảnh hưởng các đường tương ứng.")
     return 1 if thieu_bb else 0

@@ -142,15 +142,16 @@ Trang chính thức của Flow không có tài liệu nào cho tính năng tên 
 
 ## Quy tắc sử dụng trang này
 
-Trước khi khẳng định một tính năng của Flow có hay không có, hãy mở BA nguồn chứ đừng chỉ
-một. Giao diện chỉ cho biết tài khoản đang dùng thấy gì. Changelog của Flow cho biết tính
-năng có tồn tại không và dành cho hạng nào. Còn hai nguồn dưới đây đi nhanh hơn changelog
-của Flow và là nơi tính năng mới xuất hiện trước.
+Trước khi khẳng định một tính năng của Flow có hay không có, hãy mở song song mọi nguồn
+trong bảng dưới, đừng chỉ nhìn giao diện. Giao diện chỉ cho biết tài khoản đang dùng thấy
+gì. Changelog của Flow cho biết tính năng có tồn tại không và dành cho hạng nào. Changelog
+của Gemini API đi nhanh hơn changelog của Flow và là nơi tính năng mới xuất hiện trước.
 
 | Nguồn | Địa chỉ | Mạnh ở đâu |
 |---|---|---|
 | Changelog của Flow | `https://flow.google.com/changelogs` | Tính năng giao diện, kèm ngày và hạng tài khoản |
 | Bảng năng lực chính thức | `https://support.google.com/flow/answer/16352836` | Model nào làm được chế độ nào, thời lượng nào |
+| Bảng giá chính thức | `https://support.google.com/flow/answer/16526234` | Giá từng việc, kể cả sửa và nâng độ phân giải |
 | Changelog của Gemini API | `https://ai.google.dev/gemini-api/docs/changelog` | Model mới và thay đổi API, đi trước changelog của Flow |
 
 Bài học cụ thể của đợt cập nhật ngày 08/09/2026. Skill từng dừng ở mục changelog ngày

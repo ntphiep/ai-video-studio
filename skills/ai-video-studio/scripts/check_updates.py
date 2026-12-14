@@ -7,6 +7,8 @@ Usage:
   python check_updates.py --selftest   offline check with fake fetchers
 
 Sources, all read without an account:
+  ai-video-studio  this plugin: version in .claude-plugin/plugin.json and the local git commit (a clone), against the
+                   newest commit of github.com/ntphiep/ai-video-studio
   hyperframes      pin in config.py HYPERFRAMES_CLI, latest from registry.npmjs.org (what `npm view` reads)
   edge-tts, faster-whisper, yt-dlp   installed version (venv ~/.ai-video-studio/venv first), latest from PyPI JSON
   ffmpeg           installed version only (distro and static builds number differently)
@@ -23,6 +25,8 @@ from config import HYPERFRAMES_CLI, NODE_MIN
 
 VENV_PY = Path.home() / ".ai-video-studio" / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 PYPI = ("edge-tts", "faster-whisper")
+SKILL = Path(__file__).resolve().parent.parent
+PLUGIN_REPO = "ntphiep/ai-video-studio"
 REPOS = ("heygen-com/hyperframes", "remotion-dev/skills", "WyattBlue/auto-editor")
 UA = {"User-Agent": "ai-video-studio-check-updates", "Accept": "application/json"}
 
@@ -101,9 +105,30 @@ def github(repo, fetch):
     return None, why
 
 
+def plugin_row(fetch, run, skill=SKILL):
+    """This plugin: local version and commit against the newest commit on GitHub."""
+    try:
+        version = json.loads((skill.parent.parent / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+    except (OSError, ValueError, KeyError):
+        version = None
+    sha = run(["git", "-C", str(skill), "rev-parse", "--short=7", "HEAD"])
+    st, h, d = fetch(f"https://api.github.com/repos/{PLUGIN_REPO}/commits?per_page=1")
+    latest = d[0]["sha"][:7] if st == 200 and d else None
+    note = ("newest commit " + d[0]["commit"]["committer"]["date"][:10]) if latest else (
+        rate_limited(st, h) or f"GitHub HTTP {st}")
+    if not latest:
+        state = "unknown"
+    elif sha:
+        state = "up to date" if sha == latest else "local commit differs from GitHub"
+    else:
+        state = "plugin install: /plugin update ai-video-studio, then compare the version"
+    return {"name": "ai-video-studio", "current": f"{version} ({sha})" if sha else version, "latest": latest,
+            "status": state, "source": "api.github.com", "note": note}
+
+
 def collect(fetch=http_json, run=run_cmd, pkg=None):
     pkg = pkg or (lambda n: pkg_version(n, run))
-    rows = []
+    rows = [plugin_row(fetch, run)]
 
     def add(name, current, latest, source, note=""):
         rows.append({"name": name, "current": current, "latest": latest, "status": status(current, latest),
@@ -157,11 +182,13 @@ def selftest():
         "https://api.github.com/repos/remotion-dev/skills/commits?per_page=1":
             (200, {}, [{"sha": "abcdef123456", "commit": {"committer": {"date": "2026-12-01T00:00:00Z"}}}]),
         "https://api.github.com/repos/WyattBlue/auto-editor/releases/latest": (404, {}, None),
+        "https://api.github.com/repos/ntphiep/ai-video-studio/commits?per_page=1":
+            (200, {}, [{"sha": "1234567abc", "commit": {"committer": {"date": "2026-12-15T00:00:00Z"}}}]),
         "https://api.github.com/repos/WyattBlue/auto-editor/tags?per_page=1":
             (403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1797000000"}, None),
     }
     cmds = {"yt-dlp": "2026.06.09", "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023",
-            "node": "v22.12.0"}
+            "node": "v22.12.0", "git": "7654321"}
     run = lambda cmd: next((v for k, v in cmds.items() if Path(cmd[0]).name.startswith(k)), None)
     rows = {r["name"]: r for r in collect(lambda u: pages[u], run, {"edge-tts": "7.4.2", "faster-whisper": "1.2.1"}.get)}
     assert rows["hyperframes"]["current"] == HYPERFRAMES_CLI and rows["hyperframes"]["latest"] == "0.10.44"
@@ -175,6 +202,9 @@ def selftest():
     assert rows["remotion-dev/skills"]["note"] == "newest commit 2026-12-01"
     assert rows["WyattBlue/auto-editor"]["latest"] is None, rows["WyattBlue/auto-editor"]
     assert rows["WyattBlue/auto-editor"]["note"] == "GitHub rate limit reached, retry after 14:40 UTC"
+    me = rows["ai-video-studio"]
+    assert me["latest"] == "1234567" and me["current"].endswith("(7654321)") and "differs" in me["status"], me
+    assert "/plugin update" in plugin_row(lambda u: pages[u], lambda cmd: None)["status"]  # not a clone
     md = markdown(list(rows.values()))
     assert md.count("\n") == len(rows) + 2 and f"| hyperframes | {HYPERFRAMES_CLI} | 0.10.44 |" in md, md
     assert "\u00b7" not in md and "\u2014" not in md

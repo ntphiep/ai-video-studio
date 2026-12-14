@@ -8,7 +8,7 @@ description: >
   Dùng khi người dùng muốn làm, sửa, đo hay soát 1 video, hoặc nhắc "HyperFrames", "short",
   "reels", "explainer", "slideshow", "phụ đề", "đổi tỉ lệ", "Google Flow", "Veo", "Omni",
   "Nano Banana", "giọng đọc", "AI slop". KHÔNG dùng cho chiến lược kênh, branding hay đăng bài.
-compatibility: python 3.10+, ffmpeg, node 22.19+; venv ~/.ai-video-studio/venv tạo bằng scripts/setup.py; GEMINI_API_KEY cho giọng Gemini và cảnh quay AI
+compatibility: python 3.10+, ffmpeg, node 22.19+; venv ~/.ai-video-studio/venv tạo bằng scripts/setup.py; GEMINI_API_KEY cho giọng Gemini (hoặc Composio CLI đã nối toolkit gemini) và cảnh quay AI
 ---
 
 # ai-video-studio
@@ -66,7 +66,8 @@ Script chạy bằng Python của venv `~/.ai-video-studio/venv`; máy mới ch�
 | `scripts/setup.py`, `scripts/doctor.py` | Máy mới: tạo venv, cài 4 skill HyperFrames, báo thiếu gì |
 | `scripts/new_project.py <template> <dir>` | Tạo project từ template, kèm font, kit, `script.json` mẫu |
 | `scripts/grab_web.py <dir>` | Chụp đoạn văn của website thật theo `web.json`, kèm vị trí cụm từ cần tô |
-| `scripts/make_voice.py <dir> [--check-accent]` | Sinh giọng từ `script.json` (Gemini sinh từng câu), ra `work/voice.wav` và `work/voice.json` có mốc từng từ; `--check-accent` xuất file nghe từng câu |
+| `scripts/make_voice.py <dir> [--check-accent]` | Sinh giọng từ `script.json` (Gemini 3.8 TTS qua Interactions API, từng câu, style ở `speech_metadata`; gọi bằng key, không có key thì qua Composio), ra `work/voice.wav` và `work/voice.json` có mốc từng từ; `--check-accent` xuất file nghe từng câu |
+| `scripts/list_voices.py --lang vi-VN [--gender] [--pitch] [--sample "câu"]` | Liệt kê giọng Gemini trong Extended Voice Library; `--sample` sinh mỗi giọng 1 file nghe thử, tốn 1 lần gọi mỗi giọng |
 | `scripts/captions_hf.py <dir>` | Phụ đề tô từng từ vào composition |
 | `scripts/edit_video.py transcribe\|subs\|reframe\|loudness\|join\|cover` | Edit video có sẵn |
 | `scripts/measure_video.py <video> <out> --sheet` | Đo cắt cảnh, độ to, khoảng lặng, tốc độ nói; ảnh ghép 30 khung |

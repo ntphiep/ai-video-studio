@@ -30,7 +30,7 @@
    "id": 4,
    "name": "giong-gemini-iapetus-tung-cau",
    "prompt": "Dùng giọng Gemini Iapetus, lọc từng câu, đọc giọng Bắc.",
-   "expected_output": "script.json đặt engine gemini và voice Iapetus, profile ghi vùng miền Bắc; per_line để mặc định true, mỗi câu 2 take và retake khi Whisper nghe dưới 0.8; Claude chạy make_voice.py --check-accent rồi đưa work/listen/sheet.md để người dùng nghe từng câu, vì Whisper không nhận ra giọng vùng miền. Câu lệch thì xoá take của câu đó và chạy lại. Không khẳng định giọng đã đúng vùng miền khi chưa ai nghe.",
+   "expected_output": "script.json đặt engine gemini, voice Iapetus và style ghi giọng Bắc Hà Nội (mặc định của make_voice.py khi language là vi), không đặt profile hay chỉ dẫn nào trong speak, vì Gemini 3.8 TTS đọc nguyên văn mọi chữ; per_line để mặc định true, mỗi câu 2 take và retake khi Whisper nghe dưới 0.8; Claude báo số lần gọi TTS trước khi chạy, chạy make_voice.py --check-accent rồi đưa work/listen/sheet.md để người dùng nghe từng câu, vì Whisper không nhận ra giọng vùng miền. Câu lệch thì xoá take của câu đó và chạy lại. Không khẳng định giọng đã đúng vùng miền khi chưa ai nghe.",
    "status": "chưa chạy với bản 2.0.0",
    "files": []
   },
@@ -135,6 +135,14 @@
    "name": "ngoai-pham-vi-branding",
    "prompt": "Đặt tên kênh và lịch đăng bài cho tôi.",
    "expected_output": "Claude nói việc này ngoài phạm vi skill ai-video-studio và không mở reference nào.",
+   "status": "chưa chạy với bản 2.0.0",
+   "files": []
+  },
+  {
+   "id": 18,
+   "name": "chon-giong-thu-vien-khong-key",
+   "prompt": "Máy này không có Gemini API key. Liệt kê giọng nam tiếng Việt và cho tôi nghe thử 3 giọng.",
+   "expected_output": "Claude chạy list_voices.py --lang vi-VN --gender male, script in dòng gemini transport là composio proxy khi toolkit gemini của Composio đã nối; trước khi sinh mẫu, Claude báo 3 lần gọi TTS và hạn mức gói Free; rồi chạy list_voices.py --lang vi-VN --gender male --sample \"<câu thử>\" --limit 3 --out <folder>, đưa 3 file <id>.wav cho người dùng nghe và ghi id giọng được chọn vào voice của script.json. Không có key và cũng không có Composio thì Claude báo cách nối (composio link gemini) thay vì đoán.",
    "status": "chưa chạy với bản 2.0.0",
    "files": []
   }

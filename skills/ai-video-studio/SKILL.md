@@ -69,8 +69,18 @@ Chỉ nạp đúng file cần dùng.
 
 ## Chạy bằng script
 
+Script bản 2 chạy bằng Python của venv `~/.ai-video-studio/venv` (`bin/python` trên Linux,
+`Scripts/python.exe` trên Windows), tạo bằng `python3 scripts/setup.py`. Mỗi script có `--selftest`
+và `--help`.
+
 | Lệnh | Khi nào |
 |---|---|
+| `python3 scripts/setup.py` | Máy mới: tạo venv, cài `requirements.txt`, kiểm tra ffmpeg và Node |
+| `make_voice.py <dir>` | Giọng đọc từ `<dir>/script.json` (Gemini, edge-tts, hay file thu sẵn), ra `work/voice.wav` và `work/voice.json` có mốc từng từ |
+| `captions_hf.py <dir>` | Phụ đề tô từng từ vào composition HyperFrames có marker `<!--CAPTIONS-->` và `/*CAPTION_TL*/` |
+| `edit_video.py transcribe\|subs\|reframe\|loudness\|join\|cover` | Edit video có sẵn: chép lời, phụ đề, đổi tỉ lệ, -14 LUFS, nối, ảnh bìa |
+| `measure_video.py <video> <out> --sheet x.jpg` | Đo cắt cảnh, độ to, khoảng lặng, tốc độ nói; ảnh ghép 30 khung |
+| `grab_web.py <dir>` | Chụp đoạn văn của web page thật kèm vị trí cụm từ cần tô |
 | `python scripts/doctor.py` | Máy mới: báo thiếu gì và cài bằng lệnh nào |
 | `python scripts/render_hyperframes.py kich-ban.json out.mp4` | JSON thành MP4 dọc 1080x1920; tự đo độ dài và trích khung để mở ra xem |
 | `python scripts/review_video.py out.mp4 --nen-tang shorts` | Số đo trước khi đăng, không cho điểm tổng |

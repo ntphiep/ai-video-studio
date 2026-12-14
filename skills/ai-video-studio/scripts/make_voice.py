@@ -211,8 +211,15 @@ def per_line(d, s, m, lang):
         f = cache / f"edge-{key}.mp3"
         if not f.exists():  # edge-tts writes chunk by chunk: a dropped connection must not leave a cut file cached
             part = f.with_suffix(".part")
-            subprocess.run([sys.executable, "-m", "edge_tts", "--voice", voice, "--text", L["speak"],
-                            "--write-media", str(part)], check=True, capture_output=True)
+            for attempt in range(4):  # the service drops connections now and then (ConnectionClosedBeforeAudio)
+                r = subprocess.run([sys.executable, "-m", "edge_tts", "--voice", voice, "--text", L["speak"],
+                                    "--write-media", str(part)], capture_output=True, text=True)
+                if r.returncode == 0 and part.stat().st_size:
+                    break
+                __import__("time").sleep(3 * (attempt + 1))
+            else:
+                part.unlink(missing_ok=True)
+                sys.exit(f"edge-tts failed 4 times on: {L['speak']}\n{r.stderr[-400:]}")
             part.replace(f)
         a = level(tighten(load(f, s.get("tempo", 1)), RATE))
         if not L.get("lang"):

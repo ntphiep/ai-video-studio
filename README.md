@@ -4,16 +4,32 @@ Plugin cho Claude Code, gói 1 skill sản xuất video ngắn và video giải 
 
 ## Cài đặt
 
-```bash
+Trong Claude Code:
+
+```text
 /plugin marketplace add ntphiep/ai-video-studio
 /plugin install ai-video-studio@ntphiep-ai-video-studio
-python3 ~/.claude/skills/ai-video-studio/scripts/setup.py
-python3 ~/.claude/skills/ai-video-studio/scripts/doctor.py
 ```
 
-- Lệnh `setup.py` tạo venv `~/.ai-video-studio/venv`, cài các gói trong `requirements.txt`, và cài 4 skill HyperFrames `hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use` theo bản ghim 0.10.41.
-- Lệnh `doctor.py` báo thứ còn thiếu và lệnh cài cho đúng hệ điều hành.
-- Đường dẫn trên là chỗ cài khi chép skill vào `~/.claude/skills/`; cài qua plugin thì đường dẫn nằm trong cache plugin của Claude Code.
+Claude Code chép plugin vào cache `~/.claude/plugins/cache/ntphiep-ai-video-studio/ai-video-studio/<version>/`, nên thư mục skill là `<cache>/skills/ai-video-studio/` và đổi theo bản. Rồi chạy 1 lần trong terminal:
+
+```bash
+SKILL=$(ls -d ~/.claude/plugins/cache/ntphiep-ai-video-studio/ai-video-studio/*/skills/ai-video-studio | sort -V | tail -1)
+python3 "$SKILL/scripts/setup.py"
+~/.ai-video-studio/venv/bin/python "$SKILL/scripts/doctor.py"
+```
+
+- Windows dùng `python` thay cho `python3`, và Python của venv là `~/.ai-video-studio/venv/Scripts/python.exe`.
+- Lệnh `setup.py` tạo venv `~/.ai-video-studio/venv`, cài các gói trong `requirements.txt`, và cài 4 skill HyperFrames `hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use` theo bản ghim 0.10.41. Ubuntu và Debian cần gói `python3-venv` trước: `sudo apt install python3-venv`.
+- Lệnh `doctor.py` báo thứ còn thiếu, lệnh cài cho đúng hệ điều hành, và skill HyperFrames nào lệch bản ghim.
+- Trong phiên Claude Code, skill tự biết thư mục của nó qua `${CLAUDE_SKILL_DIR}`, không cần đường dẫn trên.
+
+Phát triển plugin thì clone repo rồi symlink thư mục skill, để sửa file là thấy ngay:
+
+```bash
+git clone https://github.com/ntphiep/ai-video-studio ~/src/ai-video-studio
+ln -s ~/src/ai-video-studio/skills/ai-video-studio ~/.claude/skills/ai-video-studio
+```
 
 ## 4 loại video
 
@@ -28,12 +44,13 @@ python3 ~/.claude/skills/ai-video-studio/scripts/doctor.py
 
 | Mức | Cần gì |
 |---|---|
-| Bắt buộc | Python 3.10 trở lên, `ffmpeg` và `ffprobe`, Node 22.19 trở lên |
+| Bắt buộc | Python 3.10 trở lên kèm module `venv`, `ffmpeg` và `ffprobe` |
+| Render HyperFrames, nghĩa là mọi video dựng từ template | Node 22.19 trở lên |
 | Giọng Gemini, cảnh quay AI qua API | Environment variable `GEMINI_API_KEY` |
 | Giọng miễn phí | edge-tts, cài sẵn trong venv |
 | Tuỳ chọn | `yt-dlp` để tải video mẫu; khoá Pexels, Cloudflare cho B-roll và ảnh nháp |
 
-Skill không nhúng khoá vào file nào, và không chứa đường dẫn riêng của máy nào.
+Skill không nhúng khoá vào file nào. Lệnh trong tài liệu dùng `<skill>` cho thư mục skill và `<project>` cho folder video; nhãn nguồn `side-income/...` trỏ vào ghi chép private của người giữ plugin, giải thích ở `references/sources.md`.
 
 ## Nội dung
 
@@ -49,13 +66,13 @@ Skill không nhúng khoá vào file nào, và không chứa đường dẫn riê
 | `references/type-explainer-16x9.md` | Explainer ngang và slideshow |
 | `references/type-ai-footage.md` | Google Flow, Veo, Omni, Nano Banana |
 | `references/assets-and-licenses.md` | Nguồn hình, nhạc, font và dòng credit |
-| `references/lessons.md` | Lời chê của người dùng, mỗi lời thành 1 luật |
+| `references/lessons.md` | Luật rút từ lời chê, đi theo plugin; lời chê của từng người dùng ghi ở `~/.ai-video-studio/lessons.md` bằng `scripts/add_lesson.py`, nên cập nhật plugin không xoá |
 | `references/updates.md` | Kiểm tra bản mới và nguồn xem lại hằng tháng |
 | `references/sources.md` | Video, doc và repo đã học |
 | `assets/templates/` | 3 template `short-9x16`, `explainer-16x9`, `slideshow` |
-| `assets/kit/` | Thư viện chuyển động `kit.js`, hiệu ứng âm thanh, nhạc nền |
+| `assets/kit/` | Thư viện chuyển động `kit.js`, hiệu ứng âm thanh, nhạc nền; nguồn và giấy phép ở `assets/kit/README.md` |
 | `assets/fonts/` | Be Vietnam Pro, giấy phép Open Font License (cho dùng, nhúng và chia sẻ font tự do) |
-| `scripts/` | Script Python, mỗi script có `--help` |
+| `scripts/` | Script Python, mỗi script có `--help`; `hf.py` gọi CLI HyperFrames bản ghim |
 | `evals/evals.json` | Bộ eval của bản 2.0.0 |
 
 ## Nhãn bằng chứng

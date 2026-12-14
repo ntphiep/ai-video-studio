@@ -58,8 +58,8 @@ Plugin mặc định xuất mp4; chỉ xuất timeline khi người dùng muốn
 
 ## 6. Kiểm tra trước bàn giao
 
-- Ảnh ghép `measure_video.py --sheet` không có khung đen, chữ đè mặt người, khung đứng hình.
-- Video hướng dẫn có tác giả quét khung mỗi 0,1 giây để tìm chữ dính mặt, nền đen, đứng hình [Gh1YHwx-wCU t=390-420s]; plugin làm việc này bằng số đo đứng hình của `measure_video.py` và ảnh ghép.
+- Ảnh ghép `measure_video.py <video> <out> --sheet <sheet.jpg>` không có khung đen, chữ đè mặt người; `freezes_over_2_5s` rỗng.
+- Video hướng dẫn có tác giả quét khung mỗi 0,1 giây để tìm chữ dính mặt, nền đen, đứng hình [Gh1YHwx-wCU t=390-420s]; plugin làm việc này bằng `longest_freeze_s` của `measure_video.py` và ảnh ghép.
 - Phụ đề tối đa 4 tới 5 từ mỗi lần; dài hơn thì bị nút của app đè [Gh1YHwx-wCU t=440-470s].
 - Độ to -14 LUFS (Loudness Units Full Scale), true peak dưới -1 dBFS.
 

@@ -1,15 +1,16 @@
 # Bài học từ lời chê của người dùng
 
-Mỗi dòng là 1 lời chê thật, chép nguyên văn kèm ngày, và luật rút ra. Luật phải kiểm tra được bằng lệnh, khung hình, hoặc 1 câu hỏi cho người dùng.
+Mỗi dòng là 1 lời chê thật, chép nguyên văn kèm ngày, và luật rút ra. Luật phải kiểm tra được bằng lệnh, khung hình, hoặc 1 câu hỏi cho người dùng. File này đi theo plugin; lời chê của người dùng nằm ở `~/.ai-video-studio/lessons.md`, đọc cả 2 file trước khi viết kịch bản.
 
 ## Cách thêm bài học mới
 
-1. Chép nguyên văn lời chê và ngày vào bảng ở mục tương ứng; câu có từ thô thì chép đoạn không thô, đánh dấu chỗ lược bằng `...`.
-2. Viết luật thành 1 câu làm theo được, kèm cách kiểm tra.
-3. Luật mới ngược luật cũ thì sửa dòng cũ, không để 2 dòng nói ngược nhau.
-4. Luật đụng template trong `assets/templates/` thì báo người giữ template sửa trong cùng lượt, rồi render lại và xem khung.
-5. Quy trình giữ file luật tự lớn lên theo mỗi lần bị chê lấy từ video https://youtu.be/HzXD4GVqXwM.
-6. Gom góp ý của cả 1 lượt duyệt rồi mới sửa file này, không sửa sau từng câu; luật chỉ vào file khi người dùng đồng ý câu chữ [72gSlA7W3hc t=660-690s], [Dg6Mwjhx8v- t=39-47s].
+1. Người dùng chê thì ghi ngay lời nguyên văn và ngày: `add_lesson.py add "<lời>"`, trạng thái chờ duyệt, vào `~/.ai-video-studio/lessons.md`; câu có từ thô thì chép đoạn không thô, đánh dấu chỗ lược bằng `...`.
+2. Gom góp ý của cả 1 lượt duyệt rồi mới đề xuất luật, không đề xuất sau từng câu; luật thành 1 câu làm theo được, kèm cách kiểm tra [72gSlA7W3hc t=660-690s], [Dg6Mwjhx8v- t=39-47s].
+3. Người dùng đồng ý câu chữ thì `add_lesson.py agree <số> --rule "..." --check "..."`; dòng chờ duyệt chưa phải luật.
+4. Luật nên áp cho mọi người dùng thì `add_lesson.py export`, chép dòng vào đúng mục của file này trong repo rồi commit, hoặc mở issue ở https://github.com/ntphiep/ai-video-studio/issues; không sửa file này trong bản cài, vì cập nhật plugin thay cả folder.
+5. Luật mới ngược luật cũ thì sửa dòng cũ, không để 2 dòng nói ngược nhau.
+6. Luật đụng template trong `assets/templates/` thì báo người giữ template sửa trong cùng lượt, rồi render lại và xem khung.
+7. Quy trình giữ file luật tự lớn lên theo mỗi lần bị chê lấy từ video https://youtu.be/HzXD4GVqXwM.
 
 ## Hỏi trước, làm sau
 
@@ -24,10 +25,10 @@ Mỗi dòng là 1 lời chê thật, chép nguyên văn kèm ngày, và luật r
 
 | Ngày | Lời nguyên văn | Luật | Kiểm tra |
 |---|---|---|---|
-| trước 11/12/2026 | Luật 1 tới 6 của file `style-rules.md` cũ, người dùng chốt | Không hình minh hoạ chung chung; ảnh thật hoặc logo chính thức; không dịch thuật ngữ IT; mặc định không emoji; không nền trắng chữ đen nhạt; chữ Việt dùng Be Vietnam Pro, không dùng Caveat vì lệch dấu | Xem ảnh ghép `measure_video.py --sheet` |
+| trước 11/12/2026 | Luật 1 tới 6 của file `style-rules.md` cũ, người dùng chốt | Không hình minh hoạ chung chung; ảnh thật hoặc logo chính thức; không dịch thuật ngữ IT; mặc định không emoji; không nền trắng chữ đen nhạt; chữ Việt dùng Be Vietnam Pro, không dùng Caveat vì lệch dấu | Xem ảnh ghép `measure_video.py <video> <out> --sheet <sheet.jpg>` |
 | 12/12/2026 | "video tệ ... quá nhiều chỗ từ hình ảnh đến âm thanh, trông AI slop vô cùng" | Chạy đủ checklist ở `craft.md` mục 5 trước khi bàn giao, cả hình lẫn tiếng | Bảng số đo trong bàn giao |
 | 12/12/2026 | "style UI thì đừng AI slop, design các thứ cho thông minh đẹp lên." | Không dùng mặc định trông như máy sinh: chữ căn giữa trên gradient, thẻ bo góc đổ bóng mờ, icon chung | Đối chiếu ảnh ghép với bảng xấu và tốt ở `craft.md` mục 2 |
-| 12/12/2026 | "motion graphic sống động lên" | Mỗi 1,5 tới 2,5 giây có 1 thay đổi hình; máy quay không đứng yên; chuyển cảnh chồng lấn | `measure_video.py`: không đoạn nào đứng hình quá 2,5 giây |
+| 12/12/2026 | "motion graphic sống động lên" | Mỗi 1,5 tới 2,5 giây có 1 thay đổi hình; máy quay không đứng yên; chuyển cảnh chồng lấn | `measure_video.py`: `freezes_over_2_5s` rỗng |
 | 12/12/2026 | "ưu tiên cái "thật" như ảnh thật, bài viết thât, video thật ....." | Nhắc tới thứ gì thì hiện chính thứ đó: website thật chụp bằng `grab_web.py`, ảnh gốc, scan tài liệu | Mỗi khẳng định trên màn hình có nguồn trong `nguon.md` của project |
 | 13/12/2026 | "mấy cái đo vừa tốn toke vừa nghèo chuyển động, audio thì không đồng nhất." | Dùng kit chung `assets/kit/kit.js` thay vì viết animation mới mỗi video; cả video 1 mức to -14 LUFS (Loudness Units Full Scale, đơn vị đo độ to theo tai người) | `edit_video.py loudness`; số LUFS trong bàn giao |
 | 13/12/2026 | "hạn chế tối đa cái dấu . này, ở mọi chỗ từ hình ảnh, video, text .... .nó AI slop lắm, nó như cái dấu [gạch ngang dài] hồi xưa AI hay dùng ấy" | Cấm dấu chấm giữa U+00B7 và gạch ngang dài U+2014 ở chữ trên hình, phụ đề, mô tả, tên file | `grep -rnP '\x{00B7}\|\x{2014}'` trên project ra rỗng |

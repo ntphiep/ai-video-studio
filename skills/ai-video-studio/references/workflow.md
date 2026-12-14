@@ -2,6 +2,18 @@
 
 Mọi loại video đi qua 9 bước dưới, theo đúng thứ tự. Bước nào chưa đạt thì chưa sang bước sau. Phần riêng của từng loại nằm ở file `type-*.md`.
 
+<!-- MUCLUC:BAT-DAU (sinh bang scripts/gen_toc.py, dung sua tay) -->
+**Mục lục** (số dòng để đọc thẳng đúng đoạn, không cần nạp cả file)
+
+- 1. Chọn loại video, dòng 17
+- 2. 9 bước, dòng 28
+- 3. Câu hỏi bắt buộc ở bước 2, dòng 42
+- 4. Lệnh mẫu cho 1 short, dòng 58
+- 5. Bàn giao, dòng 86
+- 6. Giữ token thấp, dòng 100
+- 7. Khi người dùng chê, dòng 110
+
+<!-- MUCLUC:KET-THUC -->
 ## 1. Chọn loại video
 
 | Người dùng muốn | Loại | Template | Đọc tiếp |
@@ -22,8 +34,8 @@ Một video có thể trộn loại: short giải thích chèn 2 cảnh quay AI 
 | 3 Nghiên cứu nguồn thật | Mỗi câu khẳng định có 1 nguồn kèm URL; tải ảnh, scan, bản ghi thật; đo 3 video mẫu cùng loại | `nguon.md`, `grab_web.py`, `measure_video.py` | Không câu nào trong kịch bản thiếu nguồn |
 | 4 Kịch bản | Viết `script.json`: `say` là phụ đề, `speak` là chữ cho TTS (text-to-speech, máy đọc chữ) đọc | `craft.md` mục 1 | Người dùng duyệt bằng chữ trước khi sinh giọng |
 | 5 Giọng | Sinh giọng, Whisper nghe lại, dòng nghe kém thì sinh lại | `make_voice.py`, `voice.md` | Không dòng nào dưới 80%; người dùng nghe giọng mẫu |
-| 6 Dựng | Chép template, đặt cảnh theo mốc giọng, ghi phụ đề; làm demo 10 tới 20 giây trước | `new_project.py`, `captions_hf.py`, `hyperframes.md` | `check --json` không lỗi; người dùng duyệt demo |
-| 7 Đo | Render, đo số và xem ảnh ghép 30 khung | `measure_video.py --sheet`, `edit_video.py loudness` | Đạt ngưỡng ở `craft.md` mục 4 |
+| 6 Dựng | Chép template, ghi `"scene"` vào dòng mở mỗi cảnh, chạy `captions_hf.py` để ghi phụ đề và đặt giờ cảnh theo giọng; làm demo 10 tới 20 giây trước | `new_project.py`, `captions_hf.py`, `hf.py`, `hyperframes.md` | `hf.py <dir> check --json` không lỗi; người dùng duyệt demo |
+| 7 Đo | Render, đo số và xem ảnh ghép 30 khung | `measure_video.py <video> <out> --sheet <sheet.jpg>`, `edit_video.py loudness` | Đạt ngưỡng ở `craft.md` mục 4 |
 | 8 Checklist tự soát | Đi từng dòng checklist, sửa rồi đo lại | `craft.md` mục 5 | Mọi dòng đạt |
 | 9 Bàn giao | Ghi file bàn giao, nhắn người dùng 1 câu kết quả kèm đường dẫn | `ban-giao.json` ở mục 5 | Người dùng duyệt video |
 
@@ -45,26 +57,29 @@ Một video có thể trộn loại: short giải thích chèn 2 cảnh quay AI 
 
 ## 4. Lệnh mẫu cho 1 short
 
-Chạy mọi script bằng Python của venv do `scripts/setup.py` tạo; CLI HyperFrames gọi qua launcher của skill `hyperframes` đã cài.
+Chạy mọi script bằng Python của venv do `scripts/setup.py` tạo; CLI HyperFrames gọi qua `scripts/hf.py`. `<skill>` là thư mục skill mà `SKILL.md` ghi; `<project>` là folder của video.
 
 ```bash
-PY=~/.ai-video-studio/venv/bin/python
-S=~/.claude/skills/ai-video-studio/scripts
-HF="node $HOME/.claude/skills/hyperframes/scripts/plugin-cli.mjs --cli-version 0.10.41"
-P=~/W/video/ten-video
+PY=~/.ai-video-studio/venv/bin/python        # Windows: ~/.ai-video-studio/venv/Scripts/python.exe
+S=<skill>/scripts
+P=<project>
 
 $PY $S/new_project.py short-9x16 $P --engine gemini --voice Iapetus
-# edit $P/script.json, $P/index.html, $P/web.json
+# edit $P/script.json ("scene" on the line that opens each scene), $P/web.json, $P/index.html
 $PY $S/grab_web.py $P
 $PY $S/make_voice.py $P
-$PY $S/captions_hf.py $P
-cd $P && $HF check --json && $HF snapshot --at 1,5,10
-$HF render -o $P/work/render.mp4 --quiet
+$PY $S/captions_hf.py $P                      # captions, scene times, root and data-kit-full length from the voice
+$PY $S/hf.py $P check --json
+$PY $S/hf.py $P snapshot --at 1,5,10
+$PY $S/hf.py $P render -o work/render.mp4 --quiet
 $PY $S/edit_video.py loudness $P/work/render.mp4 $P/ten-video.mp4 --lufs -14
 $PY $S/measure_video.py $P/ten-video.mp4 $P/work/do --sheet $P/work/sheet.jpg
 $PY $S/edit_video.py cover $P/ten-video.mp4 1.0 $P/bia.jpg
 ```
 
+- Khối lệnh chạy được trong bash và zsh; PowerShell đặt `$PY = "$HOME\.ai-video-studio\venv\Scripts\python.exe"` rồi gọi `& $PY $S\hf.py $P check --json`.
+- `new_project.py` không có `--engine` thì giữ giọng của template (`edge`); `--engine gemini --voice Iapetus` đổi engine, giọng, model và style trong `script.json`.
+- Độ dài video bằng giọng cộng 0,3 giây mà không sửa tay: `captions_hf.py` ghi `data-duration` của root và mọi clip `data-kit-full`, đặt `data-start` mỗi cảnh theo dòng có `"scene"`, đặt SFX theo `data-at`.
 - Xem ảnh `work/sheet.jpg` thay vì đọc từng khung: 1 ảnh thấy cả video, ít token.
 - `snapshot` ghi PNG vào `.hyperframes/artifacts/snapshots/` của project, theo skill `hyperframes-cli`.
 
@@ -79,7 +94,7 @@ File `ban-giao.json` ở gốc project chỉ chứa phần sản xuất; phần 
 | `duration_s`, `aspect`, `language` | `48.2`, `"9:16"`, `"vi"` |
 | `credits` | 1 dòng duy nhất hoặc rỗng, xem `assets-and-licenses.md` mục 3 |
 | `ai_generated` | `true` khi có giọng hay hình do AI sinh |
-| `measures` | LUFS (Loudness Units Full Scale, đơn vị đo độ to), true peak, khoảng nghỉ dài nhất, đứng hình dài nhất |
+| `measures` | LUFS (Loudness Units Full Scale, đơn vị đo độ to), true peak, khoảng nghỉ dài nhất, đứng hình dài nhất (`longest_freeze_s` của `measure_video.py`) |
 | `approved_by_user` | `false` cho tới khi người dùng duyệt |
 
 ## 6. Giữ token thấp
@@ -94,6 +109,8 @@ File `ban-giao.json` ở gốc project chỉ chứa phần sản xuất; phần 
 
 ## 7. Khi người dùng chê
 
-1. Sửa đúng chỗ bị chê, đo lại, gửi lại.
-2. Ghi lời chê nguyên văn và luật mới vào `lessons.md` trong cùng lượt.
-3. Lỗi lặp ở template thì báo người giữ `assets/templates/` sửa khuôn, không vá riêng từng project.
+1. Ghi ngay lời chê nguyên văn: `add_lesson.py add "<lời>"`, trạng thái chờ duyệt, vào `~/.ai-video-studio/lessons.md`.
+2. Sửa đúng chỗ bị chê, đo lại, gửi lại.
+3. Hết lượt duyệt, đề xuất luật và cách kiểm tra cho từng lời; người dùng đồng ý câu chữ thì `add_lesson.py agree <số> --rule ... --check ...`.
+4. Luật nên áp cho mọi người dùng thì `add_lesson.py export` rồi đưa vào `references/lessons.md` của repo, hoặc mở issue ở https://github.com/ntphiep/ai-video-studio/issues.
+5. Lỗi lặp ở template thì báo người giữ `assets/templates/` sửa khuôn, không vá riêng từng project.

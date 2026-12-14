@@ -2,6 +2,19 @@
 
 File `references/craft.md` gom luật về kịch bản, hình, chuyển động, âm thanh và số đo, mỗi luật kèm nguồn. Cột Xấu và Tốt là ví dụ thật từ video đã làm hoặc đã đo.
 
+<!-- MUCLUC:BAT-DAU (sinh bang scripts/gen_toc.py, dung sua tay) -->
+**Mục lục** (số dòng để đọc thẳng đúng đoạn, không cần nạp cả file)
+
+- 1. Kịch bản và hook, dòng 18
+- 2. Hình: xấu và tốt, dòng 37
+- 3. Chuyển động, dòng 54
+- 4. Ngưỡng đo, dòng 73
+- 5. Checklist tự soát trước bàn giao, dòng 86
+- 6. Âm thanh, dòng 97
+- 7. Học style từ video mẫu, dòng 115
+- 8. Vòng duyệt để sửa rẻ, dòng 126
+
+<!-- MUCLUC:KET-THUC -->
 ## 1. Kịch bản và hook
 
 Hook là 3 giây đầu, quyết định người xem lướt qua hay ở lại.
@@ -68,7 +81,7 @@ Ngưỡng lấy từ video người làm có view cao; đo bằng `scripts/measu
 | Im tuyệt đối dưới -80 dB trên 0,2 giây | 0 lần | 0 | 6 tới 10 lần | `silencedetect`, `side-income/05` |
 | Còn chạy sau từ cuối | tối đa 0,4 giây | 0,15 tới 0,43 | 2,04 tới 11,59 | Whisper, `side-income/05` |
 | Độ to | -14 LUFS (Loudness Units Full Scale, đơn vị đo độ to), true peak dưới -1 dBFS | -21,3 tới -12,7 | | `ebur128`; skill `hyperframes` `references/sound.md` |
-| Đứng hình liên tục | tối đa 2,5 giây | | 77,3% thời lượng ở bản slide cũ | ảnh ghép `--sheet` |
+| Đứng hình liên tục | tối đa 2,5 giây: `freezes_over_2_5s` rỗng | | 77,3% thời lượng ở bản slide cũ | `longest_freeze_s` của `measure_video.py` (`freezedetect`), ảnh ghép `--sheet` |
 
 ## 5. Checklist tự soát trước bàn giao
 

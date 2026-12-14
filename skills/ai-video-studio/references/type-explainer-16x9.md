@@ -10,7 +10,7 @@ Loại này gồm video ngang giải thích 1 ý (YouTube dạng dài) và slide
 | `assets/templates/slideshow/` | 1920x1080 | Chuỗi ảnh thật có giọng kể, như tranh, ảnh lịch sử | Ảnh mẫu public domain: `great-wave.jpg`, `red-fuji.jpg`, `earthrise.jpg`, `blue-marble.jpg` |
 
 - Chữ nằm trong khung title-safe 80%: x từ 192 tới 1728, y từ 108 tới 972 [comment đầu `explainer-16x9/index.html`].
-- Đổi giờ 1 nhịp bằng `data-start` và `data-duration` của clip; code đọc qua `K.S()`.
+- Mỗi nhịp bắt đầu ở dòng `script.json` có `"scene": "sc2"`; `captions_hf.py` ghi `data-start`, `data-duration` của clip theo `work/voice.json`, code đọc lại qua `K.S()`.
 - Phụ đề, giọng và biến màu dùng chung cách với `short-9x16`, xem `type-short-explainer.md` mục 1.
 
 ## 2. Explainer: 1 ý, 1 ví dụ đi hết
@@ -54,7 +54,7 @@ YouTube không cho kiếm tiền với "Image slideshows, templated storylines, 
 4. Viết `script.json`, rồi sinh giọng bằng `make_voice.py`; đặt mỗi nhịp theo mốc dòng trong `work/voice.json`.
 5. Dựng sơ đồ lớn dần bằng helper `kit.js`; nhịp nào gọi tên bộ phận thì bộ phận đó hiện ở nhịp đó.
 6. Demo 20 giây đầu, người dùng duyệt, rồi làm cả bài.
-7. Đo bằng `measure_video.py --sheet` và đi checklist `craft.md` mục 5.
+7. Đo bằng `measure_video.py <video> <out> --sheet <sheet.jpg>` và đi checklist `craft.md` mục 5.
 
 ## 5. Độ dài và nền tảng
 

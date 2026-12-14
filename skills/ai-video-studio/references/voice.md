@@ -17,19 +17,19 @@ Script `scripts/make_voice.py` đọc `<project>/script.json`, sinh giọng, cho
 
 | Engine | Khi nào | Điểm mạnh | Điểm yếu | Nguồn |
 |---|---|---|---|---|
-| `gemini`, giọng Iapetus | Mặc định của kênh, người dùng chốt 15/12/2026 | Giọng tự nhiên; mỗi câu 1 lần gọi, chọn take Whisper nghe đúng nhất | Cần key hoặc Composio; mỗi câu tốn 2 tới 4 lần gọi; gói Free 10 lần gọi mỗi ngày | `make_voice.py` hàm `gemini_lines` |
+| `gemini`, giọng Iapetus | Mặc định của kênh, người dùng chốt 15/12/2026; tạo project bằng `new_project.py ... --engine gemini --voice Iapetus` | Giọng tự nhiên; sinh từng câu riêng, chọn take Whisper nghe đúng nhất | Cần key hoặc Composio; mỗi câu `takes` lần gọi (mặc định 2), tối đa 4 khi phải sinh lại; gói Free 10 lần gọi mỗi ngày | `make_voice.py` hàm `gemini_lines` |
 | `edge`, `vi-VN-HoaiMyNeural` | Bản nháp, hết hạn mức Gemini | Miễn phí, mỗi dòng 1 lần gọi, sửa 1 dòng chỉ sinh lại dòng đó | Giọng phẳng; dịch vụ hay đóng kết nối, script tự thử lại 4 lần | `make_voice.py` hàm `per_line` |
 | `file` | Người dùng tự thu | Giọng người thật | Phải thu sạch, đặt ở `work/voice-raw.wav` | `make_voice.py` docstring |
 
 - Engine `gemini` gọi Gemini 3.8 TTS qua Interactions API, `POST /v1beta/interactions`, model ở `config.py` (`TTS = "gemini-3.8-flash-tts"`) [https://ai.google.dev/gemini-api/docs/speech-generation, đọc 15/12/2026].
 - Chữ gửi đi đúng bằng `speak` của dòng (thiếu `speak` thì lấy `say`); chỉ dẫn giọng nằm ở `speech_metadata.style`, không nằm trong chữ, xem mục 4.
 - Engine `gemini` mặc định sinh từng câu (`"per_line": true`); đặt `"per_line": false` thì quay về 1 lần gọi cho cả kịch bản, giọng dễ trôi vùng miền.
-- Mỗi câu sinh `takes` take (mặc định 2), Whisper nghe từng take, take có điểm khớp `speak` cao nhất thắng.
+- Mỗi câu sinh `takes` take (mặc định 2), Whisper nghe từng take, take khớp `speak` hoặc `say` cao nhất thắng; trước khi so, số và viết tắt ở cả 2 phía đổi ra cách đọc (`spoken_vi.py`), nên Whisper chép "384.400 km" vẫn khớp `speak` "ba trăm tám mươi tư nghìn bốn trăm ki lô mét".
 - Mọi take dưới `min_heard` (mặc định 0,8) thì script sinh thêm, tổng tối đa `takes` + `retakes` (mặc định 2 + 2) take mỗi câu.
 - Take lưu ở `work/takes/gline-<key>-<n>.wav`, key băm từ model, giọng, style và chữ; sửa 1 câu chỉ sinh lại câu đó, chạy lại không tốn lần gọi nào.
-- Kết quả Whisper của từng take lưu ở `work/takes/gline-<key>.heard.json`, nên chạy lại không nghe lại take cũ.
+- Kết quả Whisper của từng take lưu ở `work/takes/gline-<key>.heard.json` (engine `edge`: `work/takes/edge-<key>.heard.json`), nên chạy lại không nghe lại take cũ.
 - Mọi engine chia câu đều chỉnh mỗi câu về cùng độ to (RMS -20 dB, peak -3 dB) rồi nối bằng `gap`.
-- ElevenLabs bị loại cho lời Việt: model `eleven_multilingual_v2` đọc mất dấu, Whisper nghe thành tiếng Tây Ban Nha; gói Free không có giấy phép thương mại [win-memory `tts-gemini-elevenlabs-composio`].
+- ElevenLabs bị loại cho lời Việt: model `eleven_multilingual_v2` đọc mất dấu, Whisper nghe thành tiếng Tây Ban Nha; gói Free không có giấy phép thương mại [live, ghi chép thử ElevenLabs của người giữ plugin, không kèm repo].
 - VieNeu-TTS và Zipformer tiếng Việt là ứng viên chạy local, chưa thử trong plugin [chưa xác minh].
 
 ### Đường gọi API
@@ -93,7 +93,7 @@ Gemini 3.8 TTS đọc nguyên văn mọi chữ trong `text`; chỉ dẫn áp cho
 - Field `profile` của project cũ (khối 4 phần `# AUDIO PROFILE` tới `#### TRANSCRIPT`, dùng với `generateContent` ở các bản trước) không còn được gửi; script in cảnh báo và dùng `style`.
 - Video `chu-v` có profile ghi "Northern Vietnamese accent" mà giọng vẫn chuyển sang giọng Nam từ câu nhắc "Sài Gòn" [`lessons.md` 14/12/2026].
 - Người dùng chốt cách làm "Gemini Iapetus, lọc từng câu" ngày 15/12/2026: nghe từng câu, câu lệch vùng miền thì sinh lại câu đó.
-- Chạy thử 15/12/2026 qua Composio, `gemini-3.8-flash-lite-tts`, 3 câu Việt giọng Iapetus và 1 câu `"Buenos días"` giọng `es-es-podcaster-7` có `slow_repeat` 0,75: Whisper chép đúng từng chữ cả 4 câu, kể cả câu "Hôm nay ta đi từ Hà Nội vào Sài Gòn." [project `~/W/side-income/video/thu-giong/thu-make-voice/`].
+- Chạy thử 15/12/2026 qua Composio, `gemini-3.8-flash-lite-tts`, 3 câu Việt giọng Iapetus và 1 câu `"Buenos días"` giọng `es-es-podcaster-7` có `slow_repeat` 0,75: Whisper chép đúng từng chữ cả 4 câu, kể cả câu "Hôm nay ta đi từ Hà Nội vào Sài Gòn." [live 15/12/2026, project thử của người giữ plugin].
 - Whisper không nghe ra vùng miền, nên lần chạy thử trên chưa chứng minh giọng giữ được giọng Bắc sau "Sài Gòn"; người dùng chưa nghe [chưa xác minh].
 
 ### 4b. Chọn giọng trong thư viện
@@ -103,7 +103,7 @@ Gemini 3.8 TTS đọc nguyên văn mọi chữ trong `text`; chỉ dẫn áp cho
 - Doc khuyên chọn giọng vùng miền trong thư viện hoặc tạo bằng Voice design, thay vì đổi vùng miền bằng chỉ dẫn.
 - `scripts/list_voices.py --lang vi-VN --gender male --pitch low` in bảng id, giới tính, cao độ, ngôn ngữ, persona, mô tả; `--json` in nguyên object.
 - `list_voices.py ... --sample "<câu thử>" --limit 3 --out <folder>` sinh mỗi giọng 1 file `<id>.wav`; file đã có thì giữ, không gọi lại; lỗi hạn mức thì dừng.
-- Mẫu giọng thư viện đã sinh 15/12/2026 nằm ở `~/W/side-income/video/thu-giong/giong-thu-vien/*.mp3`; Gemini chấm qua `agy` là Iapetus giữ giọng Bắc, người dùng chưa nghe [chưa xác minh].
+- Mẫu giọng thư viện sinh 15/12/2026 bằng `list_voices.py --sample` không kèm repo; Gemini chấm qua `agy` là Iapetus giữ giọng Bắc, người dùng chưa nghe [chưa xác minh].
 
 ## 5. Cho người xem nghe rõ từ nước ngoài
 
@@ -127,5 +127,5 @@ Người dùng chê video chữ V vì không nghe ra khác biệt phát âm gi�
 - Người nghe, hoặc `agy` (Antigravity CLI), nghe từng file và ghi ok hay drift; câu drift thì xoá mọi take của câu đó, `work/takes/gline-<key>-*.wav` với key lấy từ cột Take, rồi chạy lại; script sinh take mới cho đúng câu đó, câu khác lấy từ cache.
 - Whisper không chứng minh được giọng đúng: nó nghe "code" thành "cốt" cả ở video người thật.
 - Gemini được hỏi 4 lần trên cùng một bản thu và chấm từ `archify` lúc đúng lúc sai, 2 trên 4; chỉ tin kết quả lặp lại nhất quán, ca ranh giới để người nghe quyết.
-- Audio mono 48 kb/s làm sai số đo peak; đo trên file gốc của bản render [win-memory].
+- Audio mono 48 kb/s làm sai số đo peak; đo trên file gốc của bản render [live, ghi chép của người giữ plugin, không kèm repo].
 - Người dùng nghe giọng mẫu trước khi dựng cả video.

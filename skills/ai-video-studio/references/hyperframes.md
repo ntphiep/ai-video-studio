@@ -7,24 +7,28 @@ HyperFrames của HeyGen, giấy phép Apache-2.0, render HTML, CSS và timeline
 | Thứ cần | Cách có | Nguồn |
 |---|---|---|
 | Node 22.19 trở lên, FFmpeg | cài theo lệnh `doctor.py` in ra | `config.py` `NODE_MIN = (22, 19)` |
-| 4 skill `hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use` | `python3 scripts/setup.py` cài vào `~/.claude/skills/` theo tag của hằng số `HYPERFRAMES_CLI` | docstring `setup.py` |
-| CLI bản ghim | `HYPERFRAMES_CLI = "0.10.41"` trong `config.py` | `config.py` dòng 105 |
+| 4 skill `hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use` | `python3 <skill>/scripts/setup.py` cài vào `~/.claude/skills/` theo tag của hằng số `HYPERFRAMES_CLI`, ghi file `.ai-video-studio-version` vào mỗi skill | docstring `setup.py` |
+| CLI bản ghim | `HYPERFRAMES_CLI = "0.10.41"` trong `config.py` | `config.py` |
 | Chrome để render | lần render đầu tự tải `chrome-headless-shell` | live 11/12/2026 |
 
 - Lệnh `setup.py` gỡ khỏi `SKILL.md` của 4 skill phần usage note, lệnh `usage --json`, lời xin feedback, và ghim `--cli-version`.
-- Đặt 3 environment variable trong `~/.claude/settings.json` hoặc shell: `HYPERFRAMES_NO_TELEMETRY=1`, `HYPERFRAMES_NO_UPDATE_CHECK=1`, `HYPERFRAMES_SKIP_SKILLS=1`.
-- Node cài bằng nvm chỉ có trong shell interactive; script chạy không qua shell đó thì gọi node bằng đường dẫn đầy đủ.
+- `scripts/hf.py` tự đặt 3 environment variable cho mỗi lần gọi: `HYPERFRAMES_NO_TELEMETRY=1` (tắt bộ đếm sử dụng), `HYPERFRAMES_NO_UPDATE_CHECK=1`, `HYPERFRAMES_SKIP_SKILLS=1`; tên biến có trong CLI 0.10.41 [live 15/12/2026, `dist/telemetry-*.js` và `plugin-cli.mjs`].
+- Node cài bằng nvm chỉ có trong shell interactive; `hf.py` tìm node trong PATH, rồi trong `~/.nvm/versions/node/`.
 
 ## 2. Gọi CLI
 
-Mọi lệnh `npx hyperframes <lệnh>` trong skill `hyperframes` nghĩa là chạy launcher dưới đây trong folder project [`~/.claude/skills/hyperframes/SKILL.md` dòng 6].
+Mọi lệnh `npx hyperframes <lệnh>` trong skill `hyperframes` nghĩa là chạy launcher `plugin-cli.mjs` của skill đó trong folder project [`~/.claude/skills/hyperframes/SKILL.md` dòng 6]. Plugin gọi launcher qua `scripts/hf.py`: tham số đầu là folder project, phần còn lại chuyển nguyên cho CLI, bản CLI ghim theo `config.py`.
 
 ```bash
-HF="node $HOME/.claude/skills/hyperframes/scripts/plugin-cli.mjs --cli-version 0.10.41"
-$HF check --json
-$HF snapshot --at 1,5,10
-$HF render -o work/render.mp4 --quiet
+PY=~/.ai-video-studio/venv/bin/python        # Windows: ~/.ai-video-studio/venv/Scripts/python.exe
+$PY <skill>/scripts/hf.py <project> check --json
+$PY <skill>/scripts/hf.py <project> snapshot --at 1,5,10
+$PY <skill>/scripts/hf.py <project> render -o work/render.mp4 --quiet
+$PY <skill>/scripts/hf.py --where             # node, launcher, pinned version
 ```
+
+- Đừng gói lệnh launcher vào 1 biến shell rồi gọi biến đó như 1 lệnh: zsh không tách biến thành nhiều từ nên báo "no such file or directory: node ..." (exit 127) [live 15/12/2026]. Cần gọi tay thì dùng hàm: bash và zsh `hf() { node "$HOME/.claude/skills/hyperframes/scripts/plugin-cli.mjs" --cli-version 0.10.41 "$@"; }`, PowerShell `function hf { node "$HOME\.claude\skills\hyperframes\scripts\plugin-cli.mjs" --cli-version 0.10.41 @args }` [chưa thử trên PowerShell].
+- Đường dẫn tương đối như `work/render.mp4` tính từ folder project, vì `hf.py` chạy CLI trong folder đó.
 
 | Lệnh | Làm gì | Ghi chú |
 |---|---|---|
@@ -38,7 +42,8 @@ $HF render -o work/render.mp4 --quiet
 
 Luật lấy từ mục Contract của skill `hyperframes` và `references/format.md`.
 
-- Mọi chuyển động nằm trên 1 timeline GSAP `paused`, đăng ký vào object `window.__timelines`; template dùng `K.done("main")` của `kit.js`.
+- Mọi chuyển động nằm trên 1 timeline GSAP `paused`, đăng ký vào object `window.__timelines`; template ghi `window.__timelines["main"] = K.done()` của `kit.js`.
+- GSAP: `new_project.py` chép `gsap.min.js` vào `assets/vendor/` của project để render không cần mạng; GSAP dùng giấy phép riêng "no charge" (https://gsap.com/standard-license) nên repo không kèm file này.
 - Không tween thuộc tính CSS `display`, `visibility` hay thuộc tính GSAP `autoAlpha` của phần tử `.clip`; tween phần tử con.
 - Không đặt CSS `transform` lên phần tử GSAP sẽ transform; nghiêng bằng thuộc tính CSS `rotate`.
 - Không gọi `Date.now()`, `Math.random()` không seed, timer, `fetch()`; không đặt `repeat: -1`.
@@ -63,7 +68,7 @@ Luật lấy từ mục Contract của skill `hyperframes` và `references/forma
 | 0.10.43 | `init` liệt kê skill sẽ cài và hỏi trước; `check` chỉ copy đoạn video mà cut dùng tới; thêm font Trung, Hàn | GitHub release notes, đọc 15/12/2026 |
 | 0.10.44, ngày 14/12/2026 | Community skill cài theo yêu cầu; render không còn treo khi preview im lặng | npm và GitHub release, đọc 15/12/2026 |
 
-- Nâng bản ghim thì sửa `HYPERFRAMES_CLI` trong `config.py`, chạy lại `setup.py`, chạy `selftest.py`, render lại 1 template và so ảnh `snapshot`.
+- Nâng bản ghim thì sửa `HYPERFRAMES_CLI` trong `config.py`, chạy lại `setup.py` (nó cài lại skill nào do nó cài ở bản khác; skill người dùng tự cài thì giữ nguyên), chạy `doctor.py` xem cả 4 skill đúng bản, chạy `selftest.py`, render lại 1 template và so ảnh `snapshot`.
 - Lệnh `scripts/check_updates.py` so bản ghim với npm; xem `updates.md`.
 
 ## 6. Mẹo từ người dùng HyperFrames khác

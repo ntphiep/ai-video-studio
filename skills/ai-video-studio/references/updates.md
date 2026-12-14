@@ -5,14 +5,16 @@ Mảng video AI đổi gần như mỗi tuần: model mới, giá credit mới, 
 ## 1. Kiểm tra bản của tool
 
 ```bash
-~/.ai-video-studio/venv/bin/python ~/.claude/skills/ai-video-studio/scripts/check_updates.py
-~/.ai-video-studio/venv/bin/python ~/.claude/skills/ai-video-studio/scripts/check_updates.py --json --out work/updates.json
+PY=~/.ai-video-studio/venv/bin/python        # Windows: ~/.ai-video-studio/venv/Scripts/python.exe
+$PY <skill>/scripts/check_updates.py
+$PY <skill>/scripts/check_updates.py --json --out work/updates.json
 ```
 
-Kết quả chạy ngày 15/12/2026 trên AS-P33:
+`<skill>` là thư mục skill mà `SKILL.md` ghi. Kết quả chạy ngày 15/12/2026 trên máy Ubuntu của người giữ plugin:
 
 | Tool | Đang dùng | Mới nhất | Việc cần làm |
 |---|---|---|---|
+| ai-video-studio | 2.0.0 và commit local | commit mới nhất trên GitHub | bản cài qua plugin: `/plugin update ai-video-studio`; bản clone: `git pull` |
 | hyperframes | 0.10.41 | 0.10.44 | Đọc release notes, thử theo `hyperframes.md` mục 5 rồi mới nâng bản ghim |
 | edge-tts | 7.4.2 | 7.4.2 | không |
 | faster-whisper | 1.2.1 | 1.2.1 | không |
@@ -44,8 +46,8 @@ Kết quả chạy ngày 15/12/2026 trên AS-P33:
 | Instagram @jasoncooperson, @jens.heitmann, @duyailab, @harrisonniap | Skill chép style, repo miễn phí, bộ SFX (hiệu ứng âm thanh ngắn) | `craft.md` mục 6, 7 |
 | https://github.com/Leonxlnx/earshot, https://github.com/pnnbao97/VieNeu-TTS, https://github.com/JuneYaooo/rea-video | Bản mới, đổi giấy phép; VieNeu v4 hiện chỉ qua API | `craft.md` mục 6, 7; `voice.md` của người giữ file đó |
 
-- Lấy bài mới của 1 creator TikTok bằng `yt-dlp --flat-playlist -I 1:8 --print "%(id)s|%(title).110B" https://www.tiktok.com/@<user>`; trang search và trang tag TikTok trong clone headless của `edgectl` hiện CAPTCHA [live 15/12/2026].
-- Instagram đọc được trang hashtag trong clone của Edge profile `Social` bằng `edgectl start --profile "Profile 5"`; tải reel bằng `yt-dlp --cookies` với file cookie xuất từ `edgectl cookies --format netscape` [live 15/12/2026]. Chỉ đọc, không like, follow hay comment.
+- Lấy bài mới của 1 creator TikTok bằng `yt-dlp --flat-playlist -I 1:8 --print "%(id)s|%(title).110B" https://www.tiktok.com/@<user>`; trang search và trang tag TikTok trong trình duyệt headless hiện CAPTCHA [live 15/12/2026].
+- Instagram cần đăng nhập: đọc trang hashtag trong 1 profile trình duyệt đã đăng nhập; tải reel bằng `yt-dlp --cookies <file>` với file cookie dạng Netscape xuất từ profile đó [live 15/12/2026]. Chỉ đọc, không like, follow hay comment.
 
 ## 3. Đưa cái mới vào plugin
 

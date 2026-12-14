@@ -1,6 +1,6 @@
 # Nguồn đã học
 
-File `references/sources.md` liệt kê nguồn mà các file reference dựa vào, để kiểm tra lại hay học tiếp. Ghi chép thô nằm trong repo `side-income` trên máy của người dùng, folder `nguon/`; repo đó private, không đi kèm plugin.
+File `references/sources.md` liệt kê nguồn mà các file reference dựa vào, để kiểm tra lại hay học tiếp. Ghi chép thô nằm trong repo `side-income` của người giữ plugin, folder `nguon/`; repo đó private, không đi kèm plugin. Nhãn `side-income/...` trong các file reference trỏ vào repo này.
 
 ## 1. Video đã xem cả khung hình và lời
 

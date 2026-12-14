@@ -46,7 +46,9 @@ def starter_script(engine, voice, lang):
         s["voice"] = voice or VOICES[engine]
     if engine == "gemini":
         s["model"] = tts_model()
-        s["profile"] = "#### TRANSCRIPT\n"
+        from make_voice import STYLES  # speech_metadata style; Gemini 3.8 TTS reads the text verbatim
+        if STYLES.get(lang):
+            s["style"] = STYLES[lang]
     else:
         s["gap"] = 0.45
     s["lines"] = [

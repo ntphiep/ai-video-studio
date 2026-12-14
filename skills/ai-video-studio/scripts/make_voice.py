@@ -5,7 +5,7 @@ Usage:
   python make_voice.py --selftest
 
 <dir>/script.json:
-  {"engine": "gemini" | "edge" | "file", "language": "vi", "voice": "Iapetus", "model": "gemini-3.8-flash-tts",
+  {"engine": "gemini" | "edge" | "file", "language": "vi", "voice": "Iapetus", "model": "gemini-3.8-flash-tts" (default: TTS in config.py),
    "tempo": 1.12 (optional speed-up, pitch kept), "profile": Gemini prompt header (see references/voice.md),
    "gap": 0.45 (pause after a line, per-line engines), "lines": [{"say": caption text, "speak": text for the TTS,
    "pause": optional seconds, "voice": optional per-line voice (edge), "lang": optional, marks a native clip line}]}
@@ -21,6 +21,9 @@ Writes <dir>/work/voice.wav (voice only, leveled, long pauses capped) and <dir>/
 """
 import argparse, base64, difflib, hashlib, json, os, re, subprocess, sys, urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from config import TTS  # default model name, one place for every script
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows pipes default to cp1252
 FRAME = 0.01                # analysis window, seconds
@@ -132,7 +135,7 @@ def gemini_prompt(s):
     """A plain "Say in ...:" prompt makes the model read the instruction aloud; the AUDIO PROFILE / DIRECTOR'S NOTES /
     TRANSCRIPT layout does not (tested 13/12/2026, see references/voice.md)."""
     prompt = s.get("profile", "") + "\n".join(L["speak"] for L in s["lines"])
-    model = s.get("model", "gemini-3.8-flash-tts")
+    model = s.get("model", TTS)
     return model, prompt, hashlib.sha1(json.dumps([model, s["voice"], prompt]).encode()).hexdigest()[:12]
 
 
@@ -143,11 +146,11 @@ def gemini_key():
 
 
 def gemini_call(model, voice, prompt, key, out):
+    """One take; retries 429 and 5xx after the delay the API asks for. Raises GeminiError with the reason."""
+    import time, urllib.error
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseModalities": ["AUDIO"],
                                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
-    """One take; retries 429 and 5xx after the delay the API asks for. Raises GeminiError with the reason."""
-    import time, urllib.error
     req = lambda: urllib.request.Request(API.format(model=model), json.dumps(body).encode(),
                                          {"Content-Type": "application/json", "x-goog-api-key": key})
     for attempt in range(4):
@@ -289,7 +292,117 @@ def selftest():
     assert [(x["start"], round(x["end"], 3)) for x in al] == [(.1, .6), (.9, 1.4)] and al[1]["heard"] == 1, al
     _, p, k1 = gemini_prompt({"voice": "Iapetus", "profile": "#### TRANSCRIPT\n", "lines": lines})
     assert p.endswith("Một hai.\nBa bốn.") and len(k1) == 12
+    selftest_gemini_call()
+    selftest_per_line()
     print("make_voice selftest ok")
+
+
+def selftest_gemini_call():
+    """gemini_call against a fake urlopen: retry on 429, stop on 400, WAV and PCM answers, no audio."""
+    import io, tempfile, time, urllib.error
+    g = globals()
+    real_open, real_sleep, real_ff = urllib.request.urlopen, time.sleep, g["ffmpeg"]
+    calls, slept, ff_args = [], [], []
+
+    def answer(mime, data=b"RIFFfake"):
+        return {"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": mime,
+                                                                       "data": base64.b64encode(data).decode()}}]}}]}
+
+    def http(code, body):
+        return urllib.error.HTTPError("u", code, "x", {}, io.BytesIO(json.dumps(body).encode()))
+
+    def fake_ffmpeg(*args):
+        ff_args.append(args)
+        Path(args[-1]).write_bytes(b"RIFFconverted")
+
+    def serve(*replies):
+        it = iter(replies)
+
+        def urlopen(req, timeout=None):
+            calls.append((req.full_url, req.get_header("X-goog-api-key"), json.loads(req.data)))
+            r = next(it)
+            if isinstance(r, Exception):
+                raise r
+            return io.BytesIO(json.dumps(r).encode())
+        urllib.request.urlopen = urlopen
+
+    urllib.request.urlopen, time.sleep, g["ffmpeg"] = None, slept.append, fake_ffmpeg
+    try:
+        with tempfile.TemporaryDirectory() as t:
+            out = Path(t) / "take-1.wav"
+            serve(http(429, {"error": {"details": [{"retryDelay": "7s"}]}}), http(503, {}), answer("audio/wav"))
+            gemini_call("m-tts", "Iapetus", "Xin chào", "KEY", out)
+            assert out.read_bytes() == b"RIFFfake" and not out.with_suffix(".part").exists()
+            assert slept == [8, 20] and len(calls) == 3, (slept, calls)  # API delay + 1, then 10 * attempt
+            url, key, body = calls[0]
+            assert url.endswith("/models/m-tts:generateContent") and key == "KEY", calls[0]
+            assert body["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == "Iapetus"
+            assert body["contents"][0]["parts"][0]["text"] == "Xin chào"
+
+            out2 = Path(t) / "take-2.wav"
+            serve(answer("audio/L16;codec=pcm;rate=24000", b"\0\0" * 10))
+            gemini_call("m", "v", "p", "K", out2)
+            assert out2.read_bytes() == b"RIFFconverted" and "24000" in ff_args[-1] and not out2.with_suffix(".pcm").exists()
+
+            for replies, want, n in (((http(400, {"error": "bad"}),), "HTTP 400", 1),  # no retry on 4xx
+                                     (({"candidates": [{"finishReason": "SAFETY"}]},), "SAFETY", 1),
+                                     ((http(500, {}),) * 4, "HTTP 500", 4),  # 5xx: 3 retries, then give up
+                                     ((OSError("offline"),), "offline", 1)):
+                calls.clear()
+                serve(*replies)
+                try:
+                    gemini_call("m", "v", "p", "K", Path(t) / "bad.wav")
+                    raise AssertionError(f"no GeminiError for {want}")
+                except GeminiError as e:
+                    assert want in str(e), (want, e)
+                assert not (Path(t) / "bad.wav").exists() and len(calls) == n, (want, len(calls))
+    finally:
+        urllib.request.urlopen, time.sleep, g["ffmpeg"] = real_open, real_sleep, real_ff
+
+
+def selftest_per_line():
+    """per_line with fake edge-tts, audio loader and Whisper: timing, pauses, cache, retry, native lines."""
+    import tempfile, time, types
+    np, _ = np_sf()
+    g = globals()
+    real = {k: g[k] for k in ("subprocess", "load", "transcribe")}
+    real_sleep = time.sleep
+    runs = []
+
+    def run(cmd, **kw):
+        runs.append(cmd)
+        out = Path(cmd[cmd.index("--write-media") + 1])
+        if len(runs) == 1:  # the service drops the first connection
+            out.write_bytes(b"")
+            return types.SimpleNamespace(returncode=1, stderr="ConnectionClosedBeforeAudio")
+        out.write_bytes(cmd[cmd.index("--text") + 1].encode())
+        return types.SimpleNamespace(returncode=0, stderr="")
+
+    tone = lambda sec: (0.3 * np.sin(np.arange(int(RATE * sec)) * 2 * np.pi * 220 / RATE)).astype("float32")
+    g["subprocess"] = types.SimpleNamespace(run=run)
+    g["load"] = lambda f, tempo=1: tone(1.0 if "hai" in Path(f).read_text(encoding="utf-8") else 0.5)
+    g["transcribe"] = lambda m, a, lang: [{"w": "Một", "s": 0.0, "e": 0.2}, {"w": "hai", "s": 0.3, "e": 0.5}]
+    time.sleep = lambda s: None
+    try:
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            (d / "work" / "takes").mkdir(parents=True)
+            s = {"voice": "vi-VN-HoaiMyNeural", "gap": 0.4,
+                 "lines": [{"say": "Một hai.", "speak": "Một hai.", "pause": 5},
+                           {"say": "año", "speak": "año", "lang": "es", "voice": "es-ES-ElviraNeural"},
+                           {"say": "Một hai!", "speak": "Một hai"}]}
+            a, lines, words, sc = per_line(d, s, None, "vi")
+            assert len(runs) == 4 and "es-ES-ElviraNeural" in runs[2], runs  # 1 retry + 3 lines
+            assert [L["start"] for L in lines] == [0.0, 2.0, 2.9] and lines[0]["end"] == 1.0, lines  # pause capped at 1
+            assert lines[1]["heard"] == 1.0 and abs(len(a) / RATE - 3.9) < 0.01, (lines, len(a) / RATE)
+            assert sc == 1.0 and len(list((d / "work" / "takes").glob("edge-*.mp3"))) == 3
+            assert not list((d / "work" / "takes").glob("*.part"))
+            runs.clear()
+            per_line(d, s, None, "vi")
+            assert runs == [], runs  # every line cached by text and voice
+    finally:
+        g.update(real)
+        time.sleep = real_sleep
 
 
 if __name__ == "__main__":

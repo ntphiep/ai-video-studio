@@ -100,7 +100,13 @@ IMAGE_MODELS = {
     "nano-banana-pro": "gemini-3-pro-image",
     "nano-banana-2-lite": "gemini-3.1-flash-lite-image",
 }
-TTS = "gemini-3.1-flash-tts-preview"
+# HyperFrames CLI version the skill is tested with; pass it as --cli-version to plugin-cli.mjs.
+# doctor.py and check_updates.py read it from here.
+HYPERFRAMES_CLI = "0.10.41"
+NODE_MIN = (22, 19)  # engines.node of the hyperframes package
+
+# Default Gemini TTS model; make_voice.py and new_project.py read it from here, so they always agree.
+TTS = "gemini-3.8-flash-tts"
 # Lyria 3.5 là model nhạc mới nhất, xác nhận BA chiều:
 # (a) trang flowmusic.app ghi "our latest frontier music model, Lyria 3.5",
 # (b) gọi GET /v1beta/models trên key thật trả về đúng id "lyria-3.5"

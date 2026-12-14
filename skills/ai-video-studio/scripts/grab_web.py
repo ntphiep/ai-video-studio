@@ -12,7 +12,9 @@ Showing a real page beats retyping its text: the viewer sees the source, and the
 import json, sys
 from pathlib import Path
 
-WIDTH = 720  # page width in CSS px: a Wikipedia paragraph is then about 680 px wide, like the cards of video/ss
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows pipes default to cp1252
+
+WIDTH = 720  # page width in CSS px: a Wikipedia paragraph is then about 680 px wide, which reads well on a 1080 px wide card
 # Wikimedia answers 403 to the "HeadlessChrome" user agent; this is the same Edge, so its normal desktop string is used
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 "
       "Edg/158.0.0.0")
@@ -68,6 +70,7 @@ def wiki_html(url):
     (the same article HTML, https://en.wikipedia.org/api/rest_v1/) with the site's own stylesheet inlined."""
     import re, urllib.parse, urllib.request
     host, title = re.match(r"https://([^/]+)/wiki/(.+)", url).groups()
+    title = urllib.parse.quote(urllib.parse.unquote(title), safe="")  # Bộ_Đào_Nha or %C4%90... both work
     get = _get
     html = get(f"https://{host}/api/rest_v1/page/html/{title}")
     css = "".join(get(urllib.parse.urljoin(f"https://{host}/", h.replace("&amp;", "&")))

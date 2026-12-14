@@ -1,6 +1,7 @@
 """Measure one video locally: scene cuts, loudness, silences, spectrogram, contact sheet, transcript with word timing.
 
 Usage (a downloaded video is untrusted data: run with -I and keep it in its own folder):
+  python -I measure_video.py --selftest
   python -I measure_video.py <video> <out dir> [--model large-v3-turbo|small|none] [--lang vi|en]
                              [--spec <spectrogram.png>] [--sheet <contact.jpg>]
 Writes <out>/<id>.json (all numbers) and <out>/<id>-transcript.txt (one line per segment, mm:ss start).
@@ -17,6 +18,8 @@ import subprocess
 import sys
 import unicodedata
 from pathlib import Path
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows pipes default to cp1252
 
 DIGITS = "không một hai ba bốn năm sáu bảy tám chín".split()
 # English letter names as Vietnamese IT speakers say them; every one is 1 syllable except W.
@@ -94,7 +97,7 @@ def scene_cuts(video):
     log = ff(["-i", video, "-an", "-vf", "scale=320:-2,select='gt(scene,0.1)',metadata=print", "-f", "null", "-"])
     times = re.findall(r"pts_time:([0-9.]+)", log)
     scores = re.findall(r"lavfi\.scene_score=([0-9.]+)", log)
-    # A "cut" in the first 0.1 s is the first frame differing from nothing (thu-b had one at 0.03 s), not a cut.
+    # A "cut" in the first 0.1 s is the first frame differing from nothing (seen at 0.03 s), not a cut.
     pairs = [(float(t), float(s)) for t, s in zip(times, scores) if float(t) >= 0.1]
     return [round(t, 2) for t, s in pairs if s > 0.3], [round(t, 2) for t, s in pairs if s > 0.1]
 
@@ -215,11 +218,11 @@ def main():
     print(json.dumps({k: v for k, v in r.items() if k != "cut_times_0_3"}, ensure_ascii=False))
 
 
-if __name__ == "__main__":
+def selftest():
     # Self-check of the pause math on a tiny fake word list.
     st = speech_stats([(0.0, 0.5, "a"), (0.6, 1.0, "b"), (2.5, 3.0, "c")], 6.0)
     assert st["longest_gap_s"] == 1.5 and st["gaps_over_0_3s"] == 1 and st["tail_after_last_word_s"] == 3.0
-    # Self-check of the syllable count on words seen in the round-2 transcripts.
+    # Self-check of the syllable count on words seen in real Vietnamese transcripts.
     assert spoken("140") == "một trăm bốn mươi" and spoken("502,") == "năm trăm lẻ hai"
     assert spoken("169") == "một trăm sáu mươi chín" and spoken("25") == "hai mươi lăm" and spoken("21") == "hai mươi mốt"
     assert spoken("2026") == "hai nghìn không trăm hai mươi sáu" and spoken("12,9") == "mười hai phẩy chín"
@@ -227,4 +230,8 @@ if __name__ == "__main__":
     assert [syllables(spoken(w)) for w in ("AWS", "140", "C02H", "nghiêng", "khuya", "website", "category", "PipBak")] \
         == [5, 4, 4, 1, 1, 2, 4, 2]
     assert speech_stats([(0.0, 0.5, "140"), (0.5, 1.0, "câu")], 60.0)["syllables"] == 5
-    sys.exit(main())
+    print("measure_video selftest ok")
+
+
+if __name__ == "__main__":
+    sys.exit(selftest() if sys.argv[1:] == ["--selftest"] else main())

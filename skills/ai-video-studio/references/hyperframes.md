@@ -94,7 +94,7 @@ Bố cục giữ chữ trong vùng an toàn chung của TikTok, Reels và Shorts
 y từ 288 tới 1248, x từ 120 tới 888, và chỉ tới 780 khi thấp hơn y 840 `[doc,
 skills/hyperframes/references/types/vertical.md, 11/12/2026]`. Vì vậy khung phụ đề rộng 660px.
 
-Font Be Vietnam Pro bản Medium và ExtraBold nằm trong `assets/hyperframes/fonts/`, tải từ
+Font Be Vietnam Pro bản Medium và ExtraBold nằm trong `assets/fonts/`, tải từ
 `github.com/google/fonts/ofl/bevietnampro`, kèm `OFL.txt`. HyperFrames chỉ tự nhận một danh
 sách font có sẵn; font khác phải khai báo `@font-face` tới file trong `assets/fonts/` `[doc,
 skills/hyperframes/references/format.md, 11/12/2026]`.

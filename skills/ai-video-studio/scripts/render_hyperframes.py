@@ -59,7 +59,7 @@ except ImportError:
 HF_VERSION = "0.10.31"
 SKILL = Path(__file__).resolve().parent.parent
 TEMPLATE = SKILL / "assets" / "hyperframes" / "short-9x16.html"
-FONTS = SKILL / "assets" / "hyperframes" / "fonts"
+FONTS = SKILL / "assets" / "fonts"
 
 # Nhịp: giọng vào trễ một chút sau nhát cắt để tấm màu chuyển cảnh kịp đi qua,
 # nghỉ ngắn cuối mỗi cảnh, và giữ cảnh cuối lâu hơn cho người xem đọc lời kêu gọi.

@@ -12,6 +12,7 @@ Usage:
 transcribe writes the media-use transcript format {"text", "words": [{"text", "start", "end"}]} plus an .srt next to it.
 Cutting by transcript (remove ranges, fillers, silences) is media-use's transcript-cut.mjs, which reads that JSON:
   node <hyperframes skills>/media-use/scripts/transcript-cut.mjs --input in.mp4 --transcript t.json --cut-silence 0.8 --out cut.mp4
+  It takes the video length from the last word's end, so anything after the last word is cut: check with --plan first.
 subs groups 2 or 3 words like the HyperFrames captions (captions_hf.chunks) and colors the spoken word.
 reframe crop keeps a window at --x (0 left, 1 right) of the source; blur fills the new frame with a blurred copy.
 loudness measures once, then applies one fixed gain and a limiter (two-pass loudnorm squashes the mix when the gain
@@ -19,6 +20,8 @@ would push the true peak over its limit).
 """
 import argparse, json, re, subprocess, sys
 from pathlib import Path
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows pipes default to cp1252
 
 sys.path.insert(0, str(Path(__file__).parent))
 FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
@@ -30,19 +33,31 @@ def ff(*args, cwd=None):
 
 
 def probe(video):
+    """Display size (phone videos store landscape pixels plus a 90/270 rotation that ffmpeg applies on decode)."""
     out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                          "stream=width,height:format=duration", "-of", "json", str(video)],
+                          "stream=width,height:stream_side_data=rotation:format=duration", "-of", "json", str(video)],
                          capture_output=True, text=True, check=True).stdout
     j = json.loads(out)
     s = j["streams"][0] if j.get("streams") else {}
-    return s.get("width"), s.get("height"), float(j["format"]["duration"])
+    w, h = s.get("width"), s.get("height")
+    if any(abs(int(sd.get("rotation", 0))) in (90, 270) for sd in s.get("side_data_list", [])):
+        w, h = h, w
+    return w, h, float(j["format"]["duration"])
+
+
+def has_audio(video):
+    return bool(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
+                                "-of", "csv=p=0", str(video)], capture_output=True, text=True).stdout.strip())
 
 
 def transcribe(video, out, lang, model):
     import numpy as np
     from faster_whisper import WhisperModel
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
-                         capture_output=True, check=True).stdout
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+                       capture_output=True)
+    if r.returncode or not r.stdout:
+        sys.exit(f"cannot read audio of {video}: {r.stderr.decode(errors='replace')[:300] or 'no audio stream'}")
+    raw = r.stdout
     m = WhisperModel(model, device="cpu", compute_type="int8")
     segs, _ = m.transcribe(np.frombuffer(raw, np.float32), language=lang, word_timestamps=True, vad_filter=True,
                            condition_on_previous_text=False)
@@ -58,7 +73,8 @@ def transcribe(video, out, lang, model):
 
 
 def srt_t(t):
-    return f"{int(t // 3600):02d}:{int(t % 3600 // 60):02d}:{int(t % 60):02d},{int(round(t % 1 * 1000)) % 1000:03d}"
+    ms = round(t * 1000)
+    return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
 
 
 def ass_t(t):
@@ -68,6 +84,7 @@ def ass_t(t):
 def ass(words, w, h, size, y, color, max_letters):
     """One Dialogue per spoken word: the whole group shows, the spoken word in color. Groups break at long pauses."""
     from captions_hf import chunks
+    size = round(size * h / 1920) if w < h else round(size * h / 1080)  # --size is px at 1080x1920 or 1920x1080
     rgb = color.lstrip("#")
     hi = "{\\c&H%s%s%s&}" % (rgb[4:6], rgb[2:4], rgb[0:2])  # ASS colors are BGR
     head = (f"[Script Info]\nScriptType: v4.00+\nPlayResX: {w}\nPlayResY: {h}\nWrapStyle: 2\n\n[V4+ Styles]\n"
@@ -89,8 +106,10 @@ def ass(words, w, h, size, y, color, max_letters):
                 t0 = run[i]["start"] if k else run[g[0]]["start"]
                 t1 = run[g[k + 1]]["start"] if k + 1 < len(g) else run[g[-1]]["end"]
                 text = " ".join((hi + say[j] + "{\\c&HFFFFFF&}") if j == i else say[j] for j in g)
-                ev.append(f"Dialogue: 0,{ass_t(t0)},{ass_t(max(t1, t0 + 0.05))},Cap,{text}")
-    return head + "\n".join(ev) + "\n"
+                ev.append([t0, max(t1, t0 + 0.05), text])
+    for a, b in zip(ev, ev[1:]):  # a zero-length Whisper word must not overlap the next event (libass stacks them)
+        a[1] = min(a[1], b[0]) if b[0] > a[0] else a[1]
+    return head + "\n".join(f"Dialogue: 0,{ass_t(a)},{ass_t(b)},Cap,{x}" for a, b, x in ev) + "\n"
 
 
 def subs(video, transcript, out, a):
@@ -123,6 +142,8 @@ def reframe_filter(w, h, to, mode, x):
 
 
 def loudness(video, out, lufs):
+    if not has_audio(video):
+        sys.exit(f"{video} has no audio stream")
     log = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(video), "-vn", "-af", "loudnorm=print_format=json", "-f", "null",
                           "-"], capture_output=True, text=True, encoding="utf-8").stderr
     m = json.loads(log[log.rindex("{"):log.rindex("}") + 1])
@@ -135,10 +156,17 @@ def loudness(video, out, lufs):
 def join(out, videos, size):
     W, H = map(int, size.split("x"))
     ins, f = [], []
+    silent = []
     for i, v in enumerate(videos):
         ins += ["-i", v]
+        if not has_audio(v):
+            silent.append((i, probe(v)[2]))
+    for k, (i, dur) in enumerate(silent):  # a clip without sound gets silence, so concat finds an audio stream
+        ins += ["-f", "lavfi", "-t", f"{dur:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
+    src = {i: len(videos) + k for k, (i, _) in enumerate(silent)}
+    for i, v in enumerate(videos):
         f.append(f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,setsar=1,"
-                 f"fps=30,format=yuv420p[v{i}];[{i}:a]aresample=48000,aformat=channel_layouts=stereo[a{i}]")
+                 f"fps=30,format=yuv420p[v{i}];[{src.get(i, i)}:a]aresample=48000,aformat=channel_layouts=stereo[a{i}]")
     f.append("".join(f"[v{i}][a{i}]" for i in range(len(videos))) + f"concat=n={len(videos)}:v=1:a=1[v][a]")
     ff(*ins, "-filter_complex", ";".join(f), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "18",
        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out)
@@ -150,6 +178,7 @@ def selftest():
     words = [{"text": t, "start": s, "end": s + .3} for t, s in (("Một", 0), ("hai", .4), ("ba", .8), ("bốn", 3.0))]
     a = ass(words, 1080, 1920, 64, .62, "FFE800", 16)
     ev = [l for l in a.splitlines() if l.startswith("Dialogue")]
+    assert srt_t(2.9996) == "00:00:03,000"
     assert len(ev) == 4 and "00E8FF" in ev[0] and ev[-1].endswith("Cap,{\\c&H00E8FF&}bốn{\\c&HFFFFFF&}"), ev  # pause splits
     assert reframe_filter(1920, 1080, "9:16", "crop", .5).startswith("crop=608:1080:656:0")
     assert reframe_filter(1080, 1920, "16:9", "crop", 0).startswith("crop=1080:608:0:0")

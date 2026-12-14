@@ -22,6 +22,7 @@ Writes <dir>/work/voice.wav (voice only, leveled, long pauses capped) and <dir>/
 import argparse, base64, difflib, hashlib, json, os, re, subprocess, sys, urllib.request
 from pathlib import Path
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows pipes default to cp1252
 FRAME = 0.01                # analysis window, seconds
 FLOOR_DB = -40              # below this a frame counts as silence
 MAX_GAP = 0.6               # longest pause kept inside a line
@@ -145,18 +146,43 @@ def gemini_call(model, voice, prompt, key, out):
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseModalities": ["AUDIO"],
                                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
-    req = urllib.request.Request(API.format(model=model), json.dumps(body).encode(),
-                                 {"Content-Type": "application/json", "x-goog-api-key": key})
-    part = json.load(urllib.request.urlopen(req, timeout=300))["candidates"][0]["content"]["parts"][0]["inlineData"]
+    """One take; retries 429 and 5xx after the delay the API asks for. Raises GeminiError with the reason."""
+    import time, urllib.error
+    req = lambda: urllib.request.Request(API.format(model=model), json.dumps(body).encode(),
+                                         {"Content-Type": "application/json", "x-goog-api-key": key})
+    for attempt in range(4):
+        try:
+            resp = json.load(urllib.request.urlopen(req(), timeout=300))
+            break
+        except urllib.error.HTTPError as e:
+            msg = e.read().decode(errors="replace")[:300]
+            if (e.code == 429 or e.code >= 500) and attempt < 3:
+                wait = re.search(r'"retryDelay":\s*"(\d+)', msg)
+                time.sleep(int(wait.group(1)) + 1 if wait else 10 * (attempt + 1))
+                continue
+            raise GeminiError(f"HTTP {e.code}: {msg}")
+        except (OSError, ValueError) as e:  # network error or a body that is not JSON
+            raise GeminiError(str(e))
+    try:
+        part = resp["candidates"][0]["content"]["parts"][0]["inlineData"]
+    except (KeyError, IndexError):
+        reason = (resp.get("candidates") or [{}])[0].get("finishReason") or resp.get("promptFeedback")
+        raise GeminiError(f"no audio in the answer, finishReason {reason}")
     data = base64.b64decode(part["data"])
+    part_file = out.with_suffix(".part")  # a take is renamed into place only when complete
     if "wav" in part["mimeType"]:
-        out.write_bytes(data)
+        part_file.write_bytes(data)
     else:  # raw PCM, for example audio/L16;codec=pcm;rate=24000
         rate = re.search(r"rate=(\d+)", part["mimeType"])
         raw = out.with_suffix(".pcm")
         raw.write_bytes(data)
-        ffmpeg("-f", "s16le", "-ar", rate.group(1) if rate else 24000, "-ac", 1, "-i", raw, out)
+        ffmpeg("-f", "s16le", "-ar", rate.group(1) if rate else 24000, "-ac", 1, "-i", raw, "-f", "wav", part_file)
         raw.unlink()
+    part_file.replace(out)
+
+
+class GeminiError(Exception):
+    pass
 
 
 def continuous(d, s, m, raw_files, lang):
@@ -180,12 +206,14 @@ def per_line(d, s, m, lang):
     parts, lines, t, scores = [], [], 0.0, []
     cache = d / "work" / "takes"
     for L in s["lines"]:
-        voice = L.get("voice", s["voice"])
+        voice = L.get("voice") or s["voice"]
         key = hashlib.sha1(json.dumps([L["speak"], voice, s.get("tempo", 1)]).encode()).hexdigest()[:12]
         f = cache / f"edge-{key}.mp3"
-        if not f.exists():
+        if not f.exists():  # edge-tts writes chunk by chunk: a dropped connection must not leave a cut file cached
+            part = f.with_suffix(".part")
             subprocess.run([sys.executable, "-m", "edge_tts", "--voice", voice, "--text", L["speak"],
-                            "--write-media", str(f)], check=True, capture_output=True)
+                            "--write-media", str(part)], check=True, capture_output=True)
+            part.replace(f)
         a = level(tighten(load(f, s.get("tempo", 1)), RATE))
         if not L.get("lang"):
             scores.append(score(transcribe(m, a, lang), L["speak"]))
@@ -208,16 +236,18 @@ def main(d, takes, wmodel):
     if engine == "gemini":
         model, prompt, key = gemini_prompt(s)
         raw = sorted((d / "work" / "takes").glob(f"gemini-{key}-*.wav"))
+        failed = None
         if not raw and (k := gemini_key()):
             try:
                 for i in range(1, takes + 1):
                     gemini_call(model, s["voice"], prompt, k, d / "work" / "takes" / f"gemini-{key}-{i}.wav")
-            except OSError as e:  # HTTPError (bad key, quota) and network errors
-                print(f"Gemini API call failed: {e}", file=sys.stderr)
+            except GeminiError as e:
+                failed = str(e)
             raw = sorted((d / "work" / "takes").glob(f"gemini-{key}-*.wav"))
         if not raw:
             (d / "work" / "takes" / f"gemini-{key}.prompt.txt").write_text(prompt, encoding="utf-8")
-            sys.exit(f"no Gemini take and no GEMINI_API_KEY: synthesize work/takes/gemini-{key}.prompt.txt with {model} "
+            why = f"the Gemini API call failed ({failed})" if failed else "no GEMINI_API_KEY or ~/.gemini_key"
+            sys.exit(f"no Gemini take, {why}: synthesize work/takes/gemini-{key}.prompt.txt with {model} "
                      f"voice {s['voice']} and save the audio as work/takes/gemini-{key}-1.wav (more takes: -2, -3)")
         a, lines, words, sc = continuous(d, s, whisper(wmodel), raw, lang)
     elif engine == "file":

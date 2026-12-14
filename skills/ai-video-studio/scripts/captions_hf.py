@@ -17,6 +17,7 @@ Each group is one .cap div; the spoken word takes --color, and the group hides a
 import argparse, difflib, html, json, re, sys
 from pathlib import Path
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows pipes default to cp1252
 TAIL = 0.3  # the video keeps running this long after the last word
 # Generic Vietnamese word pairs that read as one unit; a project adds its own in script.json "keep_together".
 KEEP_TOGETHER = ("tiếng việt|tiếng anh|người dùng|không phải|vì sao|như vậy|thế kỷ|chữ cái|từ điển|ngày xưa|"
@@ -65,7 +66,9 @@ def word_times(line, speak, words):
             j = b0 + (i - a0) * max(b1 - b0, 1) // max(a1 - a0, 1)
             out[i] = tok_t.get(min(j, len(tok) - 1), line["start"])
     out[0] = line["start"]  # Whisper often puts a first word early; the line start comes from make_voice.py
-    return [max(t, out[0]) for t in out]
+    for i in range(1, len(out)):  # a token of only punctuation (–, &) maps nowhere: keep times in order
+        out[i] = max(out[i], out[i - 1])
+    return out
 
 
 def chunks(say, keep, max_letters):
@@ -87,11 +90,16 @@ def chunks(say, keep, max_letters):
             cands.append((cost + 10 + 15 * inner_punct + lone, [list(range(i, j))] + rest))
         if cands:
             best[i] = min(cands, key=lambda c: c[0])
+    if 0 not in best:
+        raise ValueError(f"cannot split caption line (a keep_together entry longer than --max-letters?): {' '.join(say)}")
     return best[0][1]
 
 
 def timeline(script, voice, max_letters=16):
-    keep = {tuple(norm(w) for w in c.split()) for c in (KEEP_TOGETHER + "|" + "|".join(script.get("keep_together", []))).split("|") if c}
+    keep = set()
+    for c in (KEEP_TOGETHER + "|" + "|".join(script.get("keep_together", []))).split("|"):
+        ws = [norm(w) for w in c.split()]
+        keep |= set(zip(ws, ws[1:]))  # "tây ban nha" keeps both pairs together
     caps = []
     for li, (line, src) in enumerate(zip(voice["lines"], script["lines"])):
         if src.get("lang"):
@@ -117,8 +125,8 @@ def build(caps, gaps=(), color="#FFE800"):
     for i, c in enumerate(caps):
         t0, t1 = shifted(c["t0"], gaps), shifted(c["t1"], gaps)
         for at, _ in gaps:
-            if c["t0"] < at <= c["t1"]:
-                t1 = at + 0.15  # the group before an inserted clip ends with the voice, not over the clip
+            if c["t0"] < at <= c["t1"]:  # the group before an inserted clip ends with the voice, not over the clip
+                t1 = shifted(at, [g for g in gaps if g[0] < at]) + 0.15
         spans = " ".join(f'<span id="w{i}-{k}">{html.escape(w["text"])}</span>' for k, w in enumerate(c["words"]))
         divs.append(f'        <div id="cap{i}" class="cap"><span class="box">{spans}</span></div>')
         js.append(f'      tl.set("#cap{i}", {{ opacity: 1 }}, {t0:.3f}); tl.set("#cap{i}", {{ opacity: 0 }}, {t1:.3f});')
@@ -149,6 +157,14 @@ def selftest():
     divs, js = build(caps, [(1.0, 0.5)])
     page = inject("<!--CAPTIONS--><!--/CAPTIONS-->/*CAPTION_TL*//*/CAPTION_TL*/", divs, js)
     assert page.count('class="cap"') == len(caps) and 'tl.set("#cap0"' in page
+    two = [{"t0": 19.5, "t1": 20.5, "words": [{"text": "x", "t": 19.5, "t1": 20.5}]}]
+    on, off = [float(x) for x in re.findall(r"opacity: [01] \}, ([\d.]+)", build(two, [(10, 2), (20, 1)])[1])]
+    assert on == 21.5 and off == 22.15, (on, off)  # second gap: the hide time also carries the first gap
+    sp = {"lines": [{"say": "Giá 502 đô.", "speak": "Giá năm trăm lẻ hai đô."}]}
+    vw = {"duration": 3, "lines": [{"start": 1.0, "end": 3.0}], "words": [{"w": w, "s": s, "e": s + .2} for w, s in
+          (("Giá", 1.0), ("năm", 1.4), ("trăm", 1.6), ("lẻ", 1.8), ("hai", 2.0), ("đô", 2.5))]}
+    st = word_times({**vw["lines"][0], "say": sp["lines"][0]["say"]}, sp["lines"][0]["speak"], vw["words"])
+    assert st == sorted(st) and st[0] == 1.0 and 1.3 < st[1] < 1.5 and st[2] >= 2.4, st  # 502 starts at "năm"
     print("captions_hf selftest ok")
 
 
@@ -169,8 +185,9 @@ def main():
     gaps = sorted(tuple(float(x) for x in g.split(":")) for g in a.gap)
     divs, js = build(timeline(script, voice, a.max_letters), gaps, a.color)
     f = d / a.file
-    f.write_text(inject(f.read_text(encoding="utf-8"), divs, js), encoding="utf-8")
-    print(f"{divs.count('class=\"cap\"')} caption groups written to {f}")
+    f.write_text(inject(f.read_text(encoding="utf-8"), divs, js), encoding="utf-8", newline="")
+    n = divs.count('class="cap"')
+    print(f"{n} caption groups written to {f}")
 
 
 if __name__ == "__main__":

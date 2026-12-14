@@ -5,7 +5,7 @@ for predict"). Nó dùng :generateContent với responseModalities=["IMAGE"], �
 về base64 trong candidates[].content.parts[].inline_data[].data.
 
 Model id (từ ModelService.ListModels đã verify):
-  gemini-3.1-flash-image (Nano Banana 2) — mặc định
+  gemini-3.1-flash-image (Nano Banana 2), mặc định
   gemini-3-pro-image (Nano Banana Pro)
   gemini-3.1-flash-lite-image (Nano Banana 2 Lite)
 

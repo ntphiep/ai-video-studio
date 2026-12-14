@@ -55,7 +55,7 @@ def doc_tieu_de(dong: list[str]) -> list[tuple[int, str]]:
 def dung_muc_luc(muc: list[tuple[int, str]]) -> str:
     # Tiêu đề trong các file này thường đã tự đánh số ("## 4. Chế độ tạo"),
     # nên dùng gạch đầu dòng để khỏi ra "2. 1. Chế độ tạo".
-    hang = [f"- {ten} — dòng {so}" for so, ten in muc]
+    hang = [f"- {ten}, dòng {so}" for so, ten in muc]
     return "\n".join(
         [
             BAT_DAU,

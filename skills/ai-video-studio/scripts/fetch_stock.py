@@ -158,7 +158,7 @@ def main() -> int:
     for i, m in enumerate(ket, start=1):
         kich_thuoc = f"{m['rong']}x{m['cao']}"
         them = f", {m['giay']}s" if m.get("giay") else ""
-        print(f"  {i}. #{m['id']}  {kich_thuoc}{them}  — {m['tac_gia']}")
+        print(f"  {i}. #{m['id']}  {kich_thuoc}{them}, {m['tac_gia']}")
         if d.chi_liet_ke:
             continue
         ten = f"{_ten_file_an_toan(d.query)}-{m['id']}{m['duoi']}"
@@ -169,7 +169,7 @@ def main() -> int:
             print(f"     tải hỏng: {e}")
             continue
         print(f"     đã lưu {dich}  ({n / 1048576:.2f} MB)")
-        ghi_cong.append(f"{ten}: ảnh/video của {m['tac_gia']} trên Pexels — {m['trang']}")
+        ghi_cong.append(f"{ten}: ảnh/video của {m['tac_gia']} trên Pexels, {m['trang']}")
 
     if ghi_cong:
         f = thu_muc / "GHI-CONG.txt"

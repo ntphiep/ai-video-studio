@@ -142,7 +142,7 @@ def create_operation(model, prompt, aspect, key, duration=None, resolution=None,
     - Gemini Omni dùng POST /v1beta/interactions (xem references/api-guide.md
       mục 2). KHÔNG còn dùng :generateContent làm đường chủ động, vì
       generateContent không có response_format nên trước đây phải nhét tỉ lệ
-      khung hình vào giữa câu prompt — đó là lỗi đã sửa ở bản này.
+      khung hình vào giữa câu prompt, đó là lỗi đã sửa ở bản này.
     """
     if not is_veo_model(model):
         # Omni: Interactions API, đồng bộ, không cần poll.

@@ -1,120 +1,79 @@
 # AI Video Studio
 
-Plugin cho Claude Code, gói một skill sản xuất video AI qua 5 đường khác nhau.
-Điểm khác biệt của skill này nằm ở **kỷ luật bằng chứng**: mọi con số trong tài
-liệu đều kèm nhãn cho biết nó đến từ đâu, và những chỗ chưa kiểm chứng được ghi
-thẳng là chưa kiểm chứng thay vì đoán cho đủ.
+Plugin cho Claude Code, gói 1 skill sản xuất video ngắn và video giải thích từ tư liệu thật. Script lo phần máy móc như giọng, phụ đề, đo; template HyperFrames lo bố cục và chuyển động; Claude lo hỏi, viết kịch bản và soát. Mọi con số trong tài liệu kèm nhãn cho biết nó từ đâu ra.
 
 ## Cài đặt
 
 ```bash
 /plugin marketplace add ntphiep/ai-video-studio
 /plugin install ai-video-studio@ntphiep-ai-video-studio
+python3 ~/.claude/skills/ai-video-studio/scripts/setup.py
+python3 ~/.claude/skills/ai-video-studio/scripts/doctor.py
 ```
 
-Sau khi cài, kiểm tra môi trường trước khi dùng:
+- Lệnh `setup.py` tạo venv `~/.ai-video-studio/venv`, cài các gói trong `requirements.txt`, và cài 4 skill HyperFrames `hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use` theo bản ghim 0.10.41.
+- Lệnh `doctor.py` báo thứ còn thiếu và lệnh cài cho đúng hệ điều hành.
+- Đường dẫn trên là chỗ cài khi chép skill vào `~/.claude/skills/`; cài qua plugin thì đường dẫn nằm trong cache plugin của Claude Code.
 
-```bash
-python skills/ai-video-studio/scripts/doctor.py
-```
+## 4 loại video
 
-Lệnh này liệt kê thứ đang có, thứ còn thiếu, và thiếu thì cài bằng lệnh nào trên
-đúng hệ điều hành của bạn.
-
-## 5 đường sản xuất
-
-| Đường | Dùng khi | Chi phí |
+| Loại | Template | Ví dụ |
 |---|---|---|
-| HyperFrames, mặc định | Faceless, explainer, motion graphics, chữ động; mỗi video chỉ viết file kịch bản JSON | 0 đồng, render trên máy |
-| Google Flow qua giao diện | Cảnh quay AI có nhân vật, thoại, giữ nhân vật qua nhiều cảnh | Credit Flow |
-| Gemini API | Tự động hoá bằng code, sinh hàng loạt | Tính theo giây hoặc token |
-| Gemini Notebook | Biến tài liệu dài thành video giảng giải | Chưa xác minh |
-| Claude Code với Remotion | Sửa tiếp project Remotion có sẵn | Tốn token vì mỗi video viết lại component React |
-
-Script `skills/ai-video-studio/scripts/render_hyperframes.py` đi từ file kịch bản JSON tới
-MP4 dọc 1080x1920:
-
-```bash
-python skills/ai-video-studio/scripts/render_hyperframes.py kich-ban.json video.mp4
-```
-
-Script đọc lời bằng edge-tts, sinh composition từ template có sẵn, render bằng
-`hyperframes` 0.10.31, rồi đo độ dài và trích khung để kiểm tra. Chi tiết ở
-`references/hyperframes.md`.
+| Short dọc 9:16 giải thích 1 chuyện từ nguồn thật | `short-9x16` | Vì sao chữ v đọc khác nhau ở mỗi thứ tiếng |
+| Edit video có sẵn | không cần | Cắt video quay màn hình 5 phút còn 74 giây, thêm phụ đề |
+| Explainer ngang 16:9 và slideshow ảnh có lời | `explainer-16x9`, `slideshow` | Chuỗi ảnh Earthrise, Blue Marble có giọng kể |
+| Cảnh quay AI | không cần | Cảnh không có tư liệu, sinh bằng Google Flow hay Veo |
 
 ## Điều kiện chạy
 
 | Mức | Cần gì |
 |---|---|
-| Bắt buộc | Python 3.9 trở lên; `ffmpeg` và `ffprobe` trong PATH |
-| Đường HyperFrames | Node 22.19 trở lên cùng `npx`; `pip install edge-tts` |
-| Đường Gemini API | Khoá Gemini API ở environment variable `GEMINI_API_KEY` hoặc file `~/.gemini_key` |
-| Tuỳ chọn | `yt-dlp` để tải video tham khảo; `curl` để tải file từ URL ký tên của Flow |
+| Bắt buộc | Python 3.10 trở lên, `ffmpeg` và `ffprobe`, Node 22.19 trở lên |
+| Giọng Gemini, cảnh quay AI qua API | Environment variable `GEMINI_API_KEY` |
+| Giọng miễn phí | edge-tts, cài sẵn trong venv |
+| Tuỳ chọn | `yt-dlp` để tải video mẫu; khoá Pexels, Cloudflare cho B-roll và ảnh nháp |
 
-Skill không nhúng cứng khoá vào bất kỳ file nào, và không chứa đường dẫn riêng
-của máy nào.
+Skill không nhúng khoá vào file nào, và không chứa đường dẫn riêng của máy nào.
 
 ## Nội dung
 
 | Đường dẫn trong `skills/ai-video-studio/` | Nội dung |
 |---|---|
-| `SKILL.md` | Bản đồ điều hướng, nạp mỗi phiên, khoảng 5 KB |
-| `references/hyperframes.md` | Đường HyperFrames: JSON, template, cài đặt, số đo thật |
-| `references/style-rules.md` | Luật style của người dùng, thêm dòng mới mỗi lần bị chê |
-| `references/flow-core.md` | Giao diện Flow, model, credit, Character, Agent, giới hạn cứng |
-| `references/flow-tools.md` | 62 công cụ trong Flow và cách tự tạo công cụ mới |
-| `references/prompt-library.md` | Thư viện prompt nguyên văn, gom theo mục đích |
-| `references/style-library.md` | Phong cách hình ảnh và cách sao chép style |
-| `references/format-and-export.md` | Tỉ lệ khung hình, đổi tỉ lệ, lệnh ffmpeg đã chạy thử |
-| `references/other-routes.md` | Remotion, Gemini Notebook, dịch đa ngôn ngữ, video ca nhạc |
-| `references/api-guide.md` | Veo, Omni, Nano Banana, Gemini text-to-speech, Lyria, bảng mọi script |
-| `references/troubleshooting.md` | Lỗi và cạm bẫy, tra cứu nhanh |
-| `references/changelog.md` | Dòng thời gian chính thức của Google Flow |
-| `references/content-playbook.md` | Chọn dạng nội dung và ước chi phí |
-| `assets/hyperframes/` | Template `short-9x16.html` và font Be Vietnam Pro kèm license OFL |
-| `scripts/` | 16 script Python |
-| `evals/evals.json` | 49 bản ghi eval, giữ cả những lần từng sai |
+| `SKILL.md` | Bản đồ điều hướng và 9 luật không được bỏ |
+| `references/workflow.md` | Quy trình 9 bước từ brief tới bàn giao |
+| `references/craft.md` | Kịch bản, hình, chuyển động, số đo, checklist chống AI slop |
+| `references/voice.md` | Gemini TTS (text-to-speech, đọc chữ thành giọng), edge-tts, giọng tự thu, từ nước ngoài |
+| `references/hyperframes.md` | Cài và gọi HyperFrames, luật composition |
+| `references/type-short-explainer.md` | Short dọc 9:16 |
+| `references/type-edit.md` | Edit video có sẵn |
+| `references/type-explainer-16x9.md` | Explainer ngang và slideshow |
+| `references/type-ai-footage.md` | Google Flow, Veo, Omni, Nano Banana |
+| `references/assets-and-licenses.md` | Nguồn hình, nhạc, font và dòng credit |
+| `references/lessons.md` | Lời chê của người dùng, mỗi lời thành 1 luật |
+| `references/updates.md` | Kiểm tra bản mới và nguồn xem lại hằng tháng |
+| `references/sources.md` | Video, doc và repo đã học |
+| `assets/templates/` | 3 template `short-9x16`, `explainer-16x9`, `slideshow` |
+| `assets/kit/` | Thư viện chuyển động `kit.js`, hiệu ứng âm thanh, nhạc nền |
+| `assets/fonts/` | Be Vietnam Pro, giấy phép Open Font License (cho dùng, nhúng và chia sẻ font tự do) |
+| `scripts/` | Script Python, mỗi script có `--help` |
+| `evals/evals.json` | Bộ eval của bản 2.0.0 |
 
-## Cách đọc nhãn bằng chứng
-
-Tài liệu dùng bốn mức, và không mức nào được nâng lên cho đẹp:
+## Nhãn bằng chứng
 
 | Nhãn | Nghĩa |
 |---|---|
-| `[live]` | Tự mở giao diện đọc DOM, tự đo bằng `ffprobe`, hoặc tự gọi API |
-| `[doc]` | Đọc trực tiếp tài liệu chính thức của Google, kèm URL và ngày đọc |
-| `[changelog]` | Đọc trực tiếp trang thay đổi chính thức của Google |
-| `[bNN t=...s]` | Nhìn thấy trên khung hình một video hướng dẫn, kèm mốc giây |
-| `[chưa xác minh]` | Chỉ một nguồn nói, chưa ai kiểm chứng lại |
+| `[live]` | Tự chạy, tự đo trên máy hay tài khoản thật |
+| `[doc URL ngày]` | Đọc doc chính thức ở URL đó, ngày đó |
+| `[<id video> t=...s]` | Thấy trong video YouTube có ID đó, ở giây đó |
+| `[chưa xác minh]` | Chưa tự thử, chưa đọc được doc |
 
-## Vài thứ skill này biết mà tài liệu thường không nói
+## Bản 2.0.0 khác bản 1.x
 
-Bảng giá credit của Flow đo trực tiếp từ nhãn mà chính Flow hiện ra trước khi
-sinh, nên lấy được mà không tốn đồng nào, và số đo đó khớp chính xác với bảng giá
-chính thức. Video sinh ra chỉ có 16:9 và 9:16, mọi tỉ lệ khác phải đi qua công cụ
-Video Resizer, và công cụ đó luôn xuất chiều rộng 1280 bất kể bạn gõ số pixel nào.
-
-Bảng năng lực chính thức phơi ra bốn điều ngược trực giác. Chỉ Veo 3.1 Lite, bản
-rẻ nhất, mới nối dài được clip. Veo 3.1 Quality, bản đắt nhất, lại không nhận
-Ingredients nên không giữ được nhân vật nhất quán. Chỉ Gemini Omni Flash mới sửa
-được video, và một lần sửa tốn 40 credit trong khi sinh mới một clip 10 giây chỉ
-tốn 15. Còn 1080p và 4K không phải mức để sinh mà là mức để nâng clip đã có.
-
-Không có nguồn nào một mình là đủ. Trang `flow.google.com/changelogs` cho biết một
-tính năng giao diện có từ bao giờ và cho gói nào, nhưng nó đi chậm hơn blog chính
-thức: ngày 08/09/2026 trang đó vẫn dừng ở mục ngày 26/08/2026 trong khi blog và
-changelog của Gemini API đã có sáu mục mới. Bản mirror ở `labs.google` còn thiếu
-mục mới nhất. Vì vậy skill đọc bốn nguồn song song, liệt kê đầy đủ trong `references/changelog.md` mục "Quy tắc sử dụng trang này".
-
-## Bộ eval
-
-49 bản ghi, trong đó mười tám bản mang trạng thái `FAIL rồi mới PASS`. Chữ FAIL được
-giữ nguyên có chủ đích, để không xoá dấu vết một bản ghi từng sai. Hai nguyên tắc
-cho mọi eval về script. Thứ nhất, parse được cú pháp **không phải** bằng chứng,
-phải chạy thật và kiểm file đầu ra. Thứ hai, một agent báo PASS cũng **không phải**
-bằng chứng: đã có trường hợp bài kiểm của agent khớp với code chứ không khớp với
-tài liệu, nên nó không bao giờ chạm vào nhánh hỏng.
+- Bản 1.x đi 5 đường Flow, Gemini API, NotebookLM, Remotion, HyperFrames và file reference dài nhất là `flow-core.md` với 617 dòng; bản 2.0.0 chia theo loại video, mỗi file tối đa 150 dòng.
+- Script `render_hyperframes.py` của bản 1.x, render từ file `kich-ban.json`, được thay bằng template, `kit.js` và CLI HyperFrames bản ghim.
+- Giọng, phụ đề, đo và edit video có script riêng; đo xong mới báo xong.
+- Tài liệu bản 1.x vẫn xem được bằng `git show 1145c0e:skills/ai-video-studio/references/<file>.md`.
 
 ## Giấy phép
 
-MIT. Xem file LICENSE.
+MIT. Xem file `LICENSE`.

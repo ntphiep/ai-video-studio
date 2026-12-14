@@ -1,147 +1,74 @@
-# Đường HyperFrames: kịch bản JSON thành video dọc
+# HyperFrames trong plugin
 
-HyperFrames của HeyGen, bản 0.10.31, license Apache-2.0, render HTML, CSS và animation GSAP
-(thư viện animation GreenSock) thành MP4 ngay trên máy bằng headless Chrome và FFmpeg `[doc,
-github.com/heygen-com/hyperframes README, 11/12/2026]`. Skill dùng nó làm đường mặc định cho
-video faceless, explainer, motion graphics, chữ động. Script `scripts/render_hyperframes.py`
-đi từ file JSON tới MP4 1080x1920, nên mỗi video mới Claude chỉ viết JSON, không viết HTML.
+HyperFrames của HeyGen, giấy phép Apache-2.0, render HTML, CSS và timeline GSAP (thư viện animation GreenSock) thành MP4 trên máy bằng headless Chrome và FFmpeg. Plugin dùng nó cho mọi template trong `assets/templates/`; plugin không chép lại HyperFrames mà cài 4 skill của nó.
 
-<!-- MUCLUC:BAT-DAU (sinh bang scripts/gen_toc.py, dung sua tay) -->
-**Mục lục** (số dòng để đọc thẳng đúng đoạn, không cần nạp cả file)
-
-- 1. Cài đặt — dòng 20
-- 2. Cách chạy — dòng 38
-- 3. Template làm gì — dòng 71
-- 4. Sửa template mà không phá luật của HyperFrames — dòng 102
-- 5. Số đo thật — dòng 127
-- Tự soát nguồn — dòng 142
-
-<!-- MUCLUC:KET-THUC -->
 ## 1. Cài đặt
 
-| Thứ cần | Ghi chú |
-|---|---|
-| Node 22.19 trở lên, FFmpeg | `[doc]` README mục "By hand, with the CLI" |
-| `pip install edge-tts` | Giọng đọc miễn phí, xem `api-guide.md` mục `10.` |
-| CLI `hyperframes` | Không cài global. Script gọi `npx --yes hyperframes@0.10.31`, lần đầu npm tải package về cache |
-| Chrome để render | Lần render đầu tự tải `chrome-headless-shell` 158.0.8127.107 `[live, hyperframes doctor 11/12/2026]` |
-| Bộ skill HyperFrames | Không cần. Lệnh `npx skills add heygen-com/hyperframes` chỉ cần khi muốn Claude tự viết composition mới từ đầu |
+| Thứ cần | Cách có | Nguồn |
+|---|---|---|
+| Node 22.19 trở lên, FFmpeg | cài theo lệnh `doctor.py` in ra | `config.py` `NODE_MIN = (22, 19)` |
+| 4 skill `hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use` | `python3 scripts/setup.py` cài vào `~/.claude/skills/` theo tag của hằng số `HYPERFRAMES_CLI` | docstring `setup.py` |
+| CLI bản ghim | `HYPERFRAMES_CLI = "0.10.41"` trong `config.py` | `config.py` dòng 105 |
+| Chrome để render | lần render đầu tự tải `chrome-headless-shell` | live 11/12/2026 |
 
-Rủi ro của giọng đọc: edge-tts gọi dịch vụ Read Aloud của Edge, không phải API có cam kết;
-trước bản 1.8.0 skill chỉ dùng nó cho bản nháp. Ở đây nó là giọng duy nhất vì chỉ nó trả mốc
-từng từ cho phụ đề. Lỗi 1006 thì script tự thử lại 5 lần; hỏng hẳn thì đổi mạng hoặc `voice`,
-hoặc chuyển sang đường Gemini API hay Remotion, vì script chưa nhận file giọng ngoài.
+- Lệnh `setup.py` gỡ khỏi `SKILL.md` của 4 skill phần usage note, lệnh `usage --json`, lời xin feedback, và ghim `--cli-version`.
+- Đặt 3 environment variable trong `~/.claude/settings.json` hoặc shell: `HYPERFRAMES_NO_TELEMETRY=1`, `HYPERFRAMES_NO_UPDATE_CHECK=1`, `HYPERFRAMES_SKIP_SKILLS=1`.
+- Node cài bằng nvm chỉ có trong shell interactive; script chạy không qua shell đó thì gọi node bằng đường dẫn đầy đủ.
 
-Script đặt environment variable `HYPERFRAMES_NO_TELEMETRY=1` và `HYPERFRAMES_NO_UPDATE_CHECK=1`,
-tên lấy từ hằng số `TELEMETRY_OPT_OUT_VARIABLES` trong source code CLI 0.10.31 `[live]`.
+## 2. Gọi CLI
 
-## 2. Cách chạy
+Mọi lệnh `npx hyperframes <lệnh>` trong skill `hyperframes` nghĩa là chạy launcher dưới đây trong folder project [`~/.claude/skills/hyperframes/SKILL.md` dòng 6].
 
 ```bash
-python scripts/render_hyperframes.py kich-ban.json video.mp4
-python scripts/render_hyperframes.py kich-ban.json video.mp4 --chat-luong draft
-python scripts/render_hyperframes.py kich-ban.json video.mp4 --project D:/hf/video-1
+HF="node $HOME/.claude/skills/hyperframes/scripts/plugin-cli.mjs --cli-version 0.10.41"
+$HF check --json
+$HF snapshot --at 1,5,10
+$HF render -o work/render.mp4 --quiet
 ```
 
-| Trường JSON | Bắt buộc | Mặc định | Ý nghĩa |
-|---|---|---|---|
-| `scenes[].title` | có | | Tiêu đề lớn, hiện từng từ. Nên dưới 40 ký tự: dài hơn thì đè lên ảnh, bước soát bố cục báo lỗi và script dừng |
-| `scenes[].say` | có | | Lời đọc, cũng là phụ đề |
-| `scenes[].image` | không | | Ảnh thật, đường dẫn tính từ thư mục chứa JSON. Không có ảnh thì cảnh thành cảnh chữ to, hợp cho lời kêu gọi cuối |
-| `voice` | không | `vi-VN-HoaiMyNeural` | Giọng edge-tts. `vi-VN-NamMinhNeural` hay bị đóng kết nối |
-| `rate` | không | `+0%` | Tốc độ đọc, ví dụ `+8%` |
-| `brand` | không | rỗng | Dòng tên kênh trên đầu mỗi cảnh |
-| `accent` | không | `#ffb000` | Màu nhấn, phải là mã dạng `#rrggbb` hoặc `#rgb` |
-
-Làm một video theo 5 bước sau.
-
-1. Đọc `style-rules.md`.
-2. Viết JSON, đưa người dùng duyệt bằng chữ trước khi render, theo https://youtu.be/LIM3P4rWG2U.
-3. Chạy script. Bản nháp dùng `--chat-luong draft`. Script chạy `hyperframes check` trước
-   khi render, chữ đè nhau hay tràn khung là dừng.
-4. Mở ít nhất 3 khung script in ra bằng Read ảnh: dấu đúng, chữ không tràn, có chuyển động.
-5. Chạy `review_video.py <file> --nen-tang shorts`.
-
-Project HyperFrames mặc định nằm ở `%TEMP%/ai-video-studio/hf-<tên file MP4>-<mã>`, trong đó
-mã lấy từ đường dẫn file JSON. Giọng đã sinh được giữ ở đó theo nội dung lời, nên sửa template
-rồi render lại cùng tên file MP4 thì không gọi edge-tts lần nữa. Lệnh
-`npx hyperframes@0.10.31 preview` trong thư mục project chỉ để xem: mỗi lần chạy script ghi
-đè `index.html`, nên muốn đổi giao diện thì sửa template.
-
-## 3. Template làm gì
-
-Template `assets/hyperframes/short-9x16.html` chứa toàn bộ giao diện và chuyển động. Script
-chỉ thay 4 placeholder.
-
-| Placeholder | Script điền gì |
-|---|---|
-| placeholder `__DURATION__` | Tổng thời lượng, giây |
-| placeholder `__ACCENT__` | Màu nhấn từ trường `accent` |
-| placeholder `__BODY__` | Markup các clip: cảnh, phụ đề, tấm chuyển cảnh, giọng |
-| placeholder `__DATA__` | Mốc thời gian dạng JSON cho timeline |
-
-| Phần | Chuyển động |
-|---|---|
-| Nền | Lưới mảnh trôi dọc, 2 quầng màu trôi chậm suốt video |
-| Thanh tiến độ trên cùng | Mỗi cảnh một đoạn, chạy đầy theo thời lượng cảnh |
-| Tiêu đề | Từng từ trồi lên lần lượt; cảnh 1 có sẵn chữ ở khung đầu vì khung đầu là thumbnail |
-| Ảnh | Thẻ bo góc trồi lên, rồi trượt dọc trang và zoom nhẹ suốt cảnh |
-| Phụ đề | Cụm tối đa 10 từ, từng từ sáng màu nhấn đúng lúc được đọc, theo sự kiện `WordBoundary` của edge-tts |
-| Chuyển cảnh | Tấm màu nhấn quét từ dưới lên che nhát cắt, 0,6 giây |
-| Nửa dưới | Số cảnh cỡ lớn viền mảnh trôi ngược chiều, chỉ là trang trí |
-
-Bố cục giữ chữ trong vùng an toàn chung của TikTok, Reels và Shorts trên khung 1080x1920:
-y từ 288 tới 1248, x từ 120 tới 888, và chỉ tới 780 khi thấp hơn y 840 `[doc,
-skills/hyperframes/references/types/vertical.md, 11/12/2026]`. Vì vậy khung phụ đề rộng 660px.
-
-Font Be Vietnam Pro bản Medium và ExtraBold nằm trong `assets/fonts/`, tải từ
-`github.com/google/fonts/ofl/bevietnampro`, kèm `OFL.txt`. HyperFrames chỉ tự nhận một danh
-sách font có sẵn; font khác phải khai báo `@font-face` tới file trong `assets/fonts/` `[doc,
-skills/hyperframes/references/format.md, 11/12/2026]`.
-
-## 4. Sửa template mà không phá luật của HyperFrames
-
-Luật lấy từ mục Contract của `skills/hyperframes/SKILL.md` và `references/format.md` của HyperFrames.
-
-- Mọi chuyển động nằm trên một timeline GSAP `paused`, đăng ký vào object `window.__timelines["main"]`.
-- Không tween thuộc tính CSS `display`, `visibility` hay thuộc tính GSAP `autoAlpha` của phần tử có class `.clip`; tween phần tử con.
-- Không đặt thuộc tính CSS `transform` lên phần tử mà GSAP sẽ transform.
-- Không gọi hàm `Date.now()`, không gọi hàm `Math.random()` không seed, không timer.
-- Không gọi hàm `fetch()` hay tải gì qua mạng lúc chạy, không đặt `repeat: -1`.
-- Dùng hàm `fromTo()` của GSAP, không dùng hàm `from()`, vì HyperFrames seek lùi nhiều lần.
-- Trạng thái cuối của mỗi chuyển động đặt xong trước điểm kết thúc của clip chứa nó.
-- Mỗi thẻ `<audio>` phải có thuộc tính `id`; không gọi hàm `play()`, `pause()` hay seek media.
-
-Sau khi sửa template, chạy `npx --yes hyperframes@0.10.31 check <project-dir> --json`.
-Trên video mẫu ngày 11/12/2026, lệnh trả `ok: true` kèm 3 loại cảnh báo đã chấp nhận; 2
-dòng cuối bảng là loại đã sửa.
-
-| Cảnh báo | Số lần | Vì sao giữ |
+| Lệnh | Làm gì | Ghi chú |
 |---|---|---|
-| `nested_structure_needs_subcomposition` | 23 | Khuyên tách mỗi cảnh ra file riêng để sửa trong Studio; video ở đây sinh lại từ JSON nên không cần |
-| `line_unread` | 3 | Phụ đề theo lời đọc đổi nhanh hơn ngưỡng 0,5 giây cộng 0,3 giây mỗi từ của HyperFrames |
-| `timeline_track_too_dense` | 1 | Cùng lý do với dòng đầu |
-| `text_occluded`, mức lỗi | 14 trước khi sửa, 0 sau | Tấm chuyển cảnh che chữ ở nhát cắt; đã gắn thuộc tính `data-layout-allow-occlusion` lên tấm đó |
-| `outside_safe_zone` | 5 trước khi sửa, 0 sau | Mép phải phụ đề lấn thanh nút TikTok; đã thu khung phụ đề về rộng 660px |
+| `check --json` | Soát luật composition, chữ tràn, chữ bị che, vùng an toàn | Chạy sau mỗi lần sửa HTML |
+| `snapshot --at t1,t2` | Chụp PNG ở các giây cho trước vào `.hyperframes/artifacts/snapshots/` | Xem ảnh thay vì render cả video |
+| `render -o out.mp4` | Render MP4 | 10 giây video mất khoảng 35 giây trên máy Windows [live 13/12/2026] |
+| `transcribe` | Chép lời bằng whisper-cpp | Mặc định `small.en`; tiếng Việt phải truyền `--model small --language vi`; máy không có whisper-cpp thì báo `whisper_unavailable`, dùng `edit_video.py transcribe` |
+| `audio <file> --json` | Liệt kê transient để canh SFX | skill `hyperframes`, `references/sound.md` |
 
-## 5. Số đo thật
+## 3. Luật composition
 
-Video mẫu `side-income/video/1-cert-hub/1-cert-hub.mp4`, 5 cảnh, đo ngày 11/12/2026 `[live]`:
+Luật lấy từ mục Contract của skill `hyperframes` và `references/format.md`.
 
-| Đo | Kết quả |
+- Mọi chuyển động nằm trên 1 timeline GSAP `paused`, đăng ký vào object `window.__timelines`; template dùng `K.done("main")` của `kit.js`.
+- Không tween thuộc tính CSS `display`, `visibility` hay thuộc tính GSAP `autoAlpha` của phần tử `.clip`; tween phần tử con.
+- Không đặt CSS `transform` lên phần tử GSAP sẽ transform; nghiêng bằng thuộc tính CSS `rotate`.
+- Không gọi `Date.now()`, `Math.random()` không seed, timer, `fetch()`; không đặt `repeat: -1`.
+- Dùng `fromTo()`, không dùng `from()`, vì HyperFrames seek lùi nhiều lần.
+- Mỗi thẻ `<audio>` có `id`; không gọi `play()`, `pause()` hay seek media.
+- Font ngoài danh sách có sẵn phải khai báo `@font-face` tới file trong `assets/fonts/`.
+
+## 4. Cảnh báo của `check` đã gặp
+
+| Cảnh báo | Xử lý |
 |---|---|
-| Độ dài dự kiến, hình, tiếng | 37,90 giây cả 3 |
-| Render chất lượng `looks` | 64 giây kể cả bước soát bố cục; cả script 66,3 giây khi giọng đã có trong cache |
-| Dung lượng | 28,0 MB |
-| `review_video.py`, tỉ lệ đứng hình | 0,0% |
-| `review_video.py`, độ ồn tích hợp | -15,8, đơn vị Loudness Units Full Scale |
+| `text_occluded`, mức lỗi | Tấm chuyển cảnh che chữ ở nhát cắt; gắn `data-layout-allow-occlusion` lên tấm đó |
+| `outside_safe_zone` | Thu khung chữ vào vùng an toàn của tỉ lệ đang dùng |
+| `line_unread` | Phụ đề đổi nhanh hơn ngưỡng 0,5 giây cộng 0,3 giây mỗi từ; chấp nhận với phụ đề theo giọng |
+| `nested_structure_needs_subcomposition`, `timeline_track_too_dense` | Gợi ý tách cảnh ra file riêng để sửa trong Studio; chấp nhận khi composition sinh từ template |
 
-Bản slide tĩnh cũ không giữ làm đường dự phòng: nó cũng cần mạng cho edge-tts và Google
-Fonts, chỉ tránh được Node, và kiểu video đó từng đo 77,3% thời lượng đứng hình.
+## 5. Phiên bản
 
-## Tự soát nguồn
+| Mốc | Nội dung | Nguồn |
+|---|---|---|
+| 0.10.41 | Bản plugin ghim | `config.py` |
+| 0.10.43 | `init` liệt kê skill sẽ cài và hỏi trước; `check` chỉ copy đoạn video mà cut dùng tới; thêm font Trung, Hàn | GitHub release notes, đọc 15/12/2026 |
+| 0.10.44, ngày 14/12/2026 | Community skill cài theo yêu cầu; render không còn treo khi preview im lặng | npm và GitHub release, đọc 15/12/2026 |
 
-- README và cách cài: https://github.com/heygen-com/hyperframes, đọc qua `gh api` ngày 11/12/2026.
-- Contract, font, vùng an toàn: `skills/hyperframes/SKILL.md`, `references/format.md`, `references/types/vertical.md` của repo trên, tag v0.10.31.
-- Cờ CLI: `npx hyperframes@0.10.31 render --help`, `check --help`, `init --help` `[live]`.
-- Số đo ở mục `5. Số đo thật`: chạy thật trên máy Windows 11, Node 24.16.0, ffmpeg 9.0.1.
+- Nâng bản ghim thì sửa `HYPERFRAMES_CLI` trong `config.py`, chạy lại `setup.py`, chạy `selftest.py`, render lại 1 template và so ảnh `snapshot`.
+- Lệnh `scripts/check_updates.py` so bản ghim với npm; xem `updates.md`.
+
+## 6. Mẹo từ người dùng HyperFrames khác
+
+- HyperFrames hợp làm lớp hoàn thiện sau khi cắt thô ở công cụ khác, "kind of like After Effects" [xbCKxfWlIO0 t=780-810s].
+- Footage dài không đổi thì chỉ render cửa sổ có graphic rồi ghép lên footage bằng FFmpeg [xbCKxfWlIO0 t=810-840s].
+- Không nhắc framework thì model tự viết 1 file HTML và render bằng Playwright; nói rõ "dùng HyperFrames và template của plugin" ngay trong yêu cầu [747ZnEtsRbg t=140-175s].
+- Thư viện kiểu edit riêng có editorial rule và motion rule cho từng kiểu, như "hook montage" mở bằng 1 giây mặt người [xbCKxfWlIO0 t=690-780s].

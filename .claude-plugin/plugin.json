@@ -1,8 +1,8 @@
 {
   "name": "ai-video-studio",
   "displayName": "AI Video Studio",
-  "version": "1.8.0",
-  "description": "Sản xuất video AI toàn diện qua 5 đường: HyperFrames (mặc định, mỗi video chỉ viết JSON), Google Flow, Gemini API, Gemini Notebook, và Remotion. Mọi con số trong tài liệu đều đo được, kèm nhãn mức bằng chứng.",
+  "version": "2.0.0",
+  "description": "Sản xuất video ngắn và video giải thích bằng AI từ tư liệu thật: short dọc 9:16, edit video có sẵn, explainer 16:9 và slideshow, cảnh quay AI qua Google Flow, Veo, Omni, Nano Banana. Dựng bằng template HyperFrames, giọng Gemini TTS hoặc edge-tts, đo file thật trước khi bàn giao.",
   "author": {
     "name": "ntphiep",
     "url": "https://github.com/ntphiep"
@@ -13,21 +13,19 @@
   "keywords": [
     "video",
     "ai-video",
+    "hyperframes",
+    "shorts",
+    "explainer",
+    "slideshow",
+    "video-editing",
+    "subtitles",
+    "tts",
+    "gemini",
     "google-flow",
     "veo",
-    "gemini",
     "omni",
     "nano-banana",
-    "remotion",
-    "hyperframes",
-    "tts",
-    "shorts",
-    "tiktok",
-    "reels",
-    "faceless",
-    "ugc",
-    "motion-graphics",
-    "lip-sync"
+    "motion-graphics"
   ],
   "skills": "./skills"
 }

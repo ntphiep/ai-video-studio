@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "ntphiep-ai-video-studio",
-  "description": "Skill sản xuất video AI toàn diện, xây từ việc xem 43 video hướng dẫn và đo trực tiếp trên tài khoản thật.",
+  "description": "Skill sản xuất video ngắn và video giải thích bằng AI từ tư liệu thật, dựng bằng HyperFrames, đo trước khi bàn giao.",
   "owner": {
     "name": "ntphiep",
     "url": "https://github.com/ntphiep"
@@ -13,10 +13,19 @@
         "source": "github",
         "repo": "ntphiep/ai-video-studio"
       },
-      "description": "Sản xuất video AI toàn diện qua 5 đường: HyperFrames (mặc định, mỗi video chỉ viết JSON), Google Flow, Gemini API, Gemini Notebook, và Remotion.",
+      "description": "Short dọc 9:16, edit video có sẵn, explainer 16:9 và slideshow, cảnh quay AI qua Google Flow, Veo, Omni, Nano Banana.",
       "homepage": "https://github.com/ntphiep/ai-video-studio",
       "license": "MIT",
-      "keywords": ["video", "hyperframes", "google-flow", "veo", "gemini", "remotion", "tts"]
+      "keywords": [
+        "video",
+        "hyperframes",
+        "shorts",
+        "explainer",
+        "video-editing",
+        "tts",
+        "google-flow",
+        "veo"
+      ]
     }
   ]
 }

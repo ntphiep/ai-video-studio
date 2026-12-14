@@ -1,90 +1,84 @@
 ---
 name: ai-video-studio
 description: >
-  Sản xuất video AI mọi nội dung, style và format. Năm đường: HyperFrames (HTML thành MP4
-  render trên máy, mặc định cho faceless, explainer, motion graphics, chữ động, mỗi video chỉ
-  viết JSON), Google Flow qua giao diện (Playwright, cho cảnh quay AI có nhân vật), Gemini API
-  (Veo 3.1, Omni, Nano Banana, TTS, Lyria), Gemini Notebook tức NotebookLM (video từ tài
-  liệu), và Remotion. Gồm story nhiều nhân vật thoại tiếng Việt, TikTok, Reels, ASMR, hoạt
-  hình 2D, video đa ngôn ngữ. Dùng khi người dùng muốn TẠO VIDEO AI cho bất kỳ nền
-  tảng, style hay mục đích nào, hoặc khi họ nhắc "HyperFrames", "Google Flow",
-  "flow.google.com", "veo", "omni", "nano banana", "shorts", "faceless", "UGC", "kinetic
-  typography", "clone style", "multi-scene", "nhân vật nhất quán", "đổi tỉ lệ video", "MV",
-  "lip sync", "Remotion", "NotebookLM", "Gemini Notebook". KHÔNG dùng cho dựng phim thủ công
-  trên video có sẵn, hay chiến lược kênh thuần tuý.
-compatibility: python 3, ffmpeg, node 22.19+, edge-tts, Gemini API key (env GEMINI_API_KEY) cho đường API, Playwright MCP cho đường Flow
+  Sản xuất video ngắn và video giải thích bằng AI, từ tư liệu thật: short dọc 9:16 giải thích
+  1 chuyện, edit video có sẵn (cắt theo lời, phụ đề, đổi tỉ lệ, chuẩn độ to), explainer ngang
+  16:9 và slideshow ảnh có lời, cảnh quay AI qua Google Flow, Veo, Gemini Omni, Nano Banana.
+  Dựng bằng HyperFrames (HTML thành MP4 trên máy), giọng Gemini TTS, edge-tts hoặc giọng tự thu.
+  Dùng khi người dùng muốn làm, sửa, đo hay soát 1 video, hoặc nhắc "HyperFrames", "short",
+  "reels", "explainer", "slideshow", "phụ đề", "đổi tỉ lệ", "Google Flow", "Veo", "Omni",
+  "Nano Banana", "giọng đọc", "AI slop". KHÔNG dùng cho chiến lược kênh, branding hay đăng bài.
+compatibility: python 3.10+, ffmpeg, node 22.19+; venv ~/.ai-video-studio/venv tạo bằng scripts/setup.py; GEMINI_API_KEY cho giọng Gemini và cảnh quay AI
 ---
 
 # ai-video-studio
 
-Giữ đúng mức bằng chứng khi trả lời, không nâng mức: `[live]` tự chạy hoặc tự đo, `[doc]`
-đọc doc chính thức kèm URL và ngày, `[bNN t=...s]` thấy trong video hướng dẫn, `[chưa xác
-minh]` chỉ nghe nói.
+Plugin làm video ít token: script lo phần máy móc, template lo bố cục, Claude lo hỏi, viết kịch bản và soát. Nhãn bằng chứng giữ nguyên mức: `[live]` tự chạy, `[doc URL ngày]` đọc doc chính thức, `[<id> t=...s]` thấy trong video, `[chưa xác minh]` chưa ai thử.
 
-## Bước 0. Chọn đường sản xuất
+## Bước 0. Chọn loại video
 
-| Đường | Dùng khi | Chi phí | Reference |
-|---|---|---|---|
-| HyperFrames, mặc định | Faceless, explainer, motion graphics, chữ động, video dọc từ screenshot thật | 0 đồng, render trên máy | `hyperframes.md` |
-| Google Flow qua giao diện | Cảnh quay AI có nhân vật, thoại, giữ nhân vật qua nhiều cảnh | Credit Flow | `flow-core.md` |
-| Gemini API | Tự động hoá bằng code, sinh hàng loạt | Tiền theo giây hoặc token | `api-guide.md` |
-| Gemini Notebook | Biến tài liệu dài thành video giảng giải | `[chưa xác minh]` | `other-routes.md` |
-| Remotion | Chỉ khi sửa tiếp project Remotion có sẵn | Tốn token vì mỗi video viết lại component React | `other-routes.md` |
+| Người dùng muốn | Template | Đọc |
+|---|---|---|
+| Short dọc 30 tới 60 giây giải thích 1 chuyện từ nguồn thật | `assets/templates/short-9x16/` | `references/type-short-explainer.md` |
+| Sửa video đã quay: cắt, phụ đề, đổi tỉ lệ, độ to, ảnh bìa | không cần | `references/type-edit.md` |
+| Video ngang giải thích 1 ý, hoặc chuỗi ảnh tư liệu có giọng kể | `assets/templates/explainer-16x9/`, `assets/templates/slideshow/` | `references/type-explainer-16x9.md` |
+| Cảnh quay hoặc ảnh do AI sinh | không cần | `references/type-ai-footage.md` |
 
-Nhiều video thật ghép 2 loại: cảnh quay AI từ Flow, chữ và đồ hoạ từ HyperFrames.
+Mọi loại đi cùng quy trình 9 bước ở `references/workflow.md`; đọc file đó trước tiên.
 
-## Luật vàng
+## Luật không được bỏ
 
-1. **Mỗi video HyperFrames chỉ viết JSON.** Đổi giao diện chung thì sửa template
-   `assets/hyperframes/short-9x16.html`, không viết HTML riêng cho từng video.
-2. **Đọc `style-rules.md` trước khi viết kịch bản.** Người dùng chê video thì ghi luật mới vào
-   file đó ngay trong lượt, theo mục `Thêm luật khi người dùng chê`.
-3. **Duyệt kịch bản bằng chữ trước khi render hay sinh clip.** Đưa JSON hoặc danh sách cảnh
-   cho người dùng duyệt.
-4. **Trên Flow: báo giá trước khi sinh, nháp ở Omni 360p rồi nâng cấp.** Đọc nhãn
-   `Generating will use N credits`. Chi tiết ở `flow-core.md` mục `10. Luật vàng khi sinh clip`.
-5. **Chữ cần chính xác từng ký tự thì đừng để model vẽ.** Dựng chữ bằng HyperFrames.
-6. **Đo file thật trước khi nói xong.** `ffprobe` cho kích thước, thời lượng, có tiếng;
-   mở ít nhất 3 khung xem dấu tiếng Việt và chữ tràn; báo số credit đã tiêu. Bước nào chưa
-   làm được thì nói chưa xác minh.
+1. Hỏi trước khi làm. Giọng, vùng miền, style, nhạc, hook, độ dài, nguồn hình phải hỏi bằng `AskUserQuestion` trước khi viết kịch bản [`references/lessons.md`].
+2. Ưu tiên cái thật. Ảnh thật, bài viết thật chụp bằng `grab_web.py`, video thật; ảnh AI chỉ cho cảnh không có tư liệu.
+3. Mỗi video sửa template, không viết HTML từ đầu. Template và `assets/kit/kit.js` đã có vùng an toàn, phụ đề, chuyển động.
+4. Demo 10 tới 20 giây cho người dùng duyệt trước khi làm cả bài.
+5. Đo file thật trước khi nói xong. Chạy `measure_video.py --sheet`, xem ảnh ghép, đi checklist `references/craft.md` mục 5.
+6. Không dấu chấm giữa câu U+00B7 và gạch ngang dài ở bất kỳ đâu: hình, phụ đề, mô tả, tài liệu.
+7. Credit gom thành 1 dòng ngắn nhất hợp lệ, hoặc không có; xem `references/assets-and-licenses.md` mục 3.
+8. Người dùng chê điều gì thì ghi ngay 1 dòng vào `references/lessons.md`: ngày, lời nguyên văn, luật, cách kiểm tra.
+9. Báo số tiền hay credit trước mọi lần gọi API hay sinh clip tốn tiền.
 
 ## Bản đồ reference
 
-Chỉ nạp đúng file cần dùng.
+Chỉ nạp file cần cho bước đang làm.
 
 | File | Nạp khi |
 |---|---|
-| `hyperframes.md` | Đi đường HyperFrames: JSON, template, cài đặt, số đo |
-| `style-rules.md` | Mọi video, trước khi viết kịch bản; khi người dùng chê |
-| `flow-core.md` | Làm trên Flow: giao diện, model, bảng năng lực ở mục `4.0`, bảng giá credit ở mục `2.2`, giới hạn cứng, kịch bản thường gặp |
-| `flow-tools.md` | Dùng hoặc tự tạo công cụ trong Flow |
-| `prompt-library.md` | Viết prompt, cần prompt mẫu nguyên văn |
-| `style-library.md` | Cần một phong cách cụ thể, hoặc clone style từ ảnh |
-| `format-and-export.md` | Đổi tỉ lệ, ghép, xuất cho một nền tảng |
-| `other-routes.md` | Remotion, Gemini Notebook, dịch đa ngôn ngữ, làm video ca nhạc |
-| `api-guide.md` | Gọi API bằng code; bảng đủ mọi script ở mục `10.` |
-| `troubleshooting.md` | Gặp lỗi, hoặc kết quả ra sai |
-| `changelog.md` | Tính năng Flow có tồn tại không, từ bao giờ, cho gói nào; quy tắc tra nhiều nguồn |
-| `content-playbook.md` | Chọn dạng nội dung, ước chi phí, lịch sản xuất, chính sách |
+| `references/workflow.md` | Mọi video, trước bước đầu: 9 bước, câu hỏi bắt buộc, lệnh mẫu, `ban-giao.json` |
+| `references/craft.md` | Viết kịch bản, chọn hình, làm chuyển động, đo, tự soát: ví dụ tốt và xấu |
+| `references/voice.md` | Chọn engine giọng, viết `script.json`, đọc từ nước ngoài, nghe lại |
+| `references/hyperframes.md` | Cài HyperFrames, gọi CLI, luật composition, cảnh báo của `check` |
+| `references/type-short-explainer.md` | Short dọc 9:16 |
+| `references/type-edit.md` | Edit video có sẵn |
+| `references/type-explainer-16x9.md` | Explainer ngang và slideshow |
+| `references/type-ai-footage.md` | Flow, Veo, Omni, Nano Banana: credit, giới hạn, API, prompt |
+| `references/assets-and-licenses.md` | Chọn hình, nhạc, font; viết credit |
+| `references/lessons.md` | Trước khi viết kịch bản; khi người dùng chê |
+| `references/updates.md` | Kiểm tra bản tool mới, nguồn xem lại hằng tháng |
+| `references/sources.md` | Cần nguồn gốc của 1 luật hay 1 con số |
 
-## Chạy bằng script
+## Script
 
-Script bản 2 chạy bằng Python của venv `~/.ai-video-studio/venv` (`bin/python` trên Linux,
-`Scripts/python.exe` trên Windows), tạo bằng `python3 scripts/setup.py`. Mỗi script có `--selftest`
-và `--help`.
+Script chạy bằng Python của venv `~/.ai-video-studio/venv`; máy mới chạy `python3 scripts/setup.py` 1 lần. Mỗi script có `--help`.
 
 | Lệnh | Khi nào |
 |---|---|
-| `python3 scripts/setup.py` | Máy mới: tạo venv, cài `requirements.txt`, kiểm tra ffmpeg và Node |
-| `make_voice.py <dir>` | Giọng đọc từ `<dir>/script.json` (Gemini, edge-tts, hay file thu sẵn), ra `work/voice.wav` và `work/voice.json` có mốc từng từ |
-| `captions_hf.py <dir>` | Phụ đề tô từng từ vào composition HyperFrames có marker `<!--CAPTIONS-->` và `/*CAPTION_TL*/` |
-| `edit_video.py transcribe\|subs\|reframe\|loudness\|join\|cover` | Edit video có sẵn: chép lời, phụ đề, đổi tỉ lệ, -14 LUFS, nối, ảnh bìa |
-| `measure_video.py <video> <out> --sheet x.jpg` | Đo cắt cảnh, độ to, khoảng lặng, tốc độ nói; ảnh ghép 30 khung |
-| `grab_web.py <dir>` | Chụp đoạn văn của web page thật kèm vị trí cụm từ cần tô |
-| `python scripts/doctor.py` | Máy mới: báo thiếu gì và cài bằng lệnh nào |
-| `python scripts/render_hyperframes.py kich-ban.json out.mp4` | JSON thành MP4 dọc 1080x1920; tự đo độ dài và trích khung để mở ra xem |
-| `python scripts/review_video.py out.mp4 --nen-tang shorts` | Số đo trước khi đăng, không cho điểm tổng |
-| `python scripts/selftest.py` | Sau khi sửa script |
-| `python scripts/gen_toc.py` | Sau khi sửa file trong `references/` |
+| `scripts/setup.py`, `scripts/doctor.py` | Máy mới: tạo venv, cài 4 skill HyperFrames, báo thiếu gì |
+| `scripts/new_project.py <template> <dir>` | Tạo project từ template, kèm font, kit, `script.json` mẫu |
+| `scripts/grab_web.py <dir>` | Chụp đoạn văn của website thật theo `web.json`, kèm vị trí cụm từ cần tô |
+| `scripts/make_voice.py <dir>` | Sinh giọng từ `script.json`, ra `work/voice.wav` và `work/voice.json` có mốc từng từ |
+| `scripts/captions_hf.py <dir>` | Phụ đề tô từng từ vào composition |
+| `scripts/edit_video.py transcribe\|subs\|reframe\|loudness\|join\|cover` | Edit video có sẵn |
+| `scripts/measure_video.py <video> <out> --sheet` | Đo cắt cảnh, độ to, khoảng lặng, tốc độ nói; ảnh ghép 30 khung |
+| `scripts/generate_video.py`, `scripts/generate_image.py` | Veo, Omni, Nano Banana qua Gemini API; tốn tiền |
+| `scripts/generate_image_cf.py`, `scripts/fetch_stock.py` | Ảnh nháp miễn phí qua Cloudflare; B-roll Pexels |
+| `scripts/check_updates.py` | Đầu tháng: so bản tool đang dùng với bản mới |
+| `scripts/selftest.py`, `scripts/gen_toc.py` | Sau khi sửa script; sau khi sửa file reference dài hơn 100 dòng |
 
-Script đường Gemini API như `pipeline.py` tốn tiền ở mỗi bước, nên chạy từng bước một.
+Render, soát và chụp khung dùng CLI HyperFrames qua launcher, xem `references/hyperframes.md` mục 2.
+
+## Giữ token thấp
+
+- Không xem video bằng cách nạp hàng trăm khung; dùng ảnh ghép `--sheet` và `snapshot` ở vài giây.
+- Không đọc lại reference đã đọc trong phiên; đọc đúng mục cần.
+- Sửa theo mốc giây người dùng chỉ, không render lại cả bài khi chỉ đổi 1 cảnh.

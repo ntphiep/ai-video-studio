@@ -1,226 +1,211 @@
-"""Kiểm tra môi trường trước khi dùng skill ai-video-studio.
+"""Check a machine before using the ai-video-studio skill.
 
-Chạy trước tiên trên một máy mới. Nó nói rõ cái gì có, cái gì thiếu, và thiếu thì
-cài bằng lệnh nào, thay vì để người dùng gặp lỗi giữa chừng.
+Usage:
+  python doctor.py            table of what is present and what is missing, with the install command for this OS
+  python doctor.py --json     the same as JSON
+  python doctor.py --selftest offline check of the version and filter parsing
 
-Cách dùng:
-  python doctor.py
-  python doctor.py --json     (xuất JSON cho máy đọc)
-
-Mã thoát: 0 nếu đủ điều kiện chạy đường API, 1 nếu thiếu thứ bắt buộc.
+Python packages are looked up in the skill venv ~/.ai-video-studio/venv (made by setup.py), not in the Python that
+runs this file. Exit code 0 when every required item is present, 1 otherwise.
 """
-import argparse
-import json
-import os
-import re
-import shutil
-import subprocess
-import sys
+import argparse, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
-# Windows: console mặc định là cp1252, in tiếng Việt sẽ ném UnicodeEncodeError.
-try:
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8")
-except Exception:
-    pass
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows pipes default to cp1252
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from config import HYPERFRAMES_CLI, NODE_MIN
 
-CAI_DAT = {
-    "ffmpeg": {
-        "win32": "winget install Gyan.FFmpeg",
-        "darwin": "brew install ffmpeg",
-        "linux": "sudo apt install ffmpeg",
-    },
-    "yt-dlp": {
-        "win32": "pip install -U yt-dlp",
-        "darwin": "brew install yt-dlp",
-        "linux": "pip install -U yt-dlp",
-    },
-    "node": {
-        "win32": "winget install OpenJS.NodeJS.LTS",
-        "darwin": "brew install node",
-        "linux": "sudo apt install nodejs npm",
-    },
+HERE = Path(__file__).resolve().parent
+VENV = Path.home() / ".ai-video-studio" / "venv"
+VENV_PY = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+SKILLS_DIR = Path.home() / ".claude" / "skills"
+HF_SKILLS = ("hyperframes", "hyperframes-cli", "hyperframes-registry", "media-use")
+FILTERS = {"rubberband": "make_voice.py tempo (speed-up with pitch kept)",
+           "subtitles": "edit_video.py subs (burned-in captions)"}
+SETUP = f"python3 {HERE / 'setup.py'}" if os.name != "nt" else f"python {HERE / 'setup.py'}"
+INSTALL = {
+    "ffmpeg": {"linux": "sudo apt install ffmpeg", "darwin": "brew install ffmpeg",
+               "win32": "winget install Gyan.FFmpeg"},
+    "filter": {"linux": "sudo apt install ffmpeg (the Ubuntu build has librubberband and libass)",
+               "darwin": "brew install ffmpeg, then check `ffmpeg -filters` again",
+               "win32": "winget install Gyan.FFmpeg (a full build), then check `ffmpeg -filters` again"},
+    "node": {"linux": "nvm install 24  (https://github.com/nvm-sh/nvm)", "darwin": "brew install node",
+             "win32": "winget install OpenJS.NodeJS.LTS"},
+    "yt-dlp": {"linux": "pipx install yt-dlp", "darwin": "brew install yt-dlp", "win32": "winget install yt-dlp.yt-dlp"},
+    "venv": {"any": SETUP},
+    "package": {"any": SETUP + "  (installs requirements.txt into the venv)"},
+    "browser": {"any": f"{VENV_PY} -m playwright install chromium"},
+    "hf-skills": {"any": f"copy skills/{{{','.join(HF_SKILLS)}}} of https://github.com/heygen-com/hyperframes "
+                         f"at tag v{HYPERFRAMES_CLI} into {SKILLS_DIR}"},
 }
 
 
-def lenh_cai(ten):
-    return CAI_DAT.get(ten, {}).get(sys.platform, f"tự cài {ten}")
+def how(kind):
+    table = INSTALL[kind]
+    return table.get("any") or table.get(sys.platform) or table["linux"]
 
 
-def kiem_lenh(ten, bat_buoc, mo_ta, co_version=True):
-    duong_dan = shutil.which(ten)
-    ket = {"ten": ten, "bat_buoc": bat_buoc, "mo_ta": mo_ta,
-           "co": bool(duong_dan), "duong_dan": duong_dan, "version": None}
-    if duong_dan and co_version:
-        for co in (["--version"], ["-version"], ["version"]):
-            try:
-                out = subprocess.run([duong_dan] + co, capture_output=True,
-                                     text=True, timeout=20)
-                dong = (out.stdout or out.stderr).strip().split("\n")[0]
-                if dong:
-                    ket["version"] = dong[:80]
-                    break
-            except Exception:
-                continue
-    if not duong_dan:
-        ket["cach_cai"] = lenh_cai(ten)
-    return ket
+def item(name, need, ok, what, version=None, kind=None):
+    r = {"name": name, "required": need, "ok": bool(ok), "what": what, "version": version}
+    if not ok and kind:
+        r["install"] = how(kind)
+    return r
 
 
-def kiem_key(ten_env, ten_file, mo_ta, cach_lay, bat_buoc=True):
-    """Kiểm một API key: có trong env chưa, hay có file ở thư mục home chưa."""
-    ket = {"ten": ten_env, "bat_buoc": bat_buoc, "mo_ta": mo_ta,
-           "co": False, "duong_dan": None, "version": None}
-    if os.environ.get(ten_env):
-        ket["co"] = True
-        ket["duong_dan"] = f"biến môi trường {ten_env}"
-    else:
-        f = Path.home() / ten_file
-        if f.exists() and f.read_text(encoding="utf-8").strip():
-            ket["co"] = True
-            ket["duong_dan"] = str(f)
-    if not ket["co"]:
-        ket["cach_cai"] = cach_lay
-    return ket
+def first_line(cmd):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        return (r.stdout or r.stderr).strip().splitlines()[0] if r.returncode == 0 else None
+    except (OSError, IndexError, subprocess.SubprocessError):
+        return None
 
 
-def kiem_api_key():
-    return kiem_key(
-        "GEMINI_API_KEY", ".gemini_key",
-        "Khoá gọi Gemini API, cần cho đường Gemini API",
-        "Lấy khoá tại https://aistudio.google.com/apikey rồi đặt "
-        "biến môi trường GEMINI_API_KEY, hoặc ghi vào file ~/.gemini_key",
-        bat_buoc=False,
-    )
+def vtuple(v):
+    return tuple(int(x) for x in re.findall(r"\d+", v or "")[:3])
 
 
-def kiem_goi_python(ten_goi, mo_ta, cach_cai):
-    """Kiểm một gói Python tuỳ chọn đã cài chưa, không import thật để khỏi chậm."""
-    import importlib.util
-    co = importlib.util.find_spec(ten_goi) is not None
-    ket = {"ten": ten_goi, "bat_buoc": False, "mo_ta": mo_ta,
-           "co": co, "duong_dan": None, "version": None}
-    if not co:
-        ket["cach_cai"] = cach_cai
-    return ket
+def has_filters(listing):
+    """Filter names in the output of `ffmpeg -filters` (lines like ' ..C rubberband   A->A  ...')."""
+    return {m.group(1) for m in re.finditer(r"^\s*[.A-Z|]{3}\s+(\w+)\s", listing, re.M)}
 
 
-def kiem_node():
-    """Node cho đường HyperFrames: package hyperframes 0.10.31 khai báo engines node >=22.19.0."""
-    ket = kiem_lenh("node", False, "Cần cho đường HyperFrames (bản 22.19 trở lên) và đường Remotion")
-    so = [int(x) for x in re.findall(r"\d+", ket["version"] or "")[:2]]
-    if ket["co"] and so and tuple(so) < (22, 19):
-        ket["co"] = False
-        ket["cach_cai"] = f"Đang có {ket['version']}, cần nâng lên Node 22.19 trở lên"
-    return ket
+def node_bin():
+    found = shutil.which("node")
+    if found:
+        return found
+    nvm = sorted((Path.home() / ".nvm" / "versions" / "node").glob("v*/bin/node"), key=lambda p: vtuple(p.parts[-3]))
+    return str(nvm[-1]) if nvm else None
 
 
-def kiem_python():
+def packages(names):
+    """{name: version or None} for import names, looked up in the venv Python (or this one when there is no venv)."""
+    py = str(VENV_PY) if VENV_PY.exists() else sys.executable
+    code = ("import importlib.util as u, importlib.metadata as m, json, sys\n"
+            "out = {}\n"
+            "for imp, dist in json.loads(sys.argv[1]):\n"
+            "    try: out[imp] = m.version(dist) if u.find_spec(imp) else None\n"
+            "    except Exception: out[imp] = 'present' if u.find_spec(imp) else None\n"
+            "print(json.dumps(out))")
+    try:
+        r = subprocess.run([py, "-c", code, json.dumps(names)], capture_output=True, text=True, timeout=60)
+        return json.loads(r.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {imp: None for imp, _ in names}
+
+
+def key(env, file, what, where):
+    f = Path.home() / file
+    ok = bool(os.environ.get(env)) or (f.exists() and f.read_text(encoding="utf-8", errors="replace").strip())
+    r = item(env, False, ok, what)
+    if not ok:
+        r["install"] = f"{where}, then set {env} or write it to ~/{file}"
+    return r
+
+
+def collect():
     v = sys.version_info
-    du = v >= (3, 9)
-    return {"ten": "python", "bat_buoc": True,
-            "mo_ta": "Python 3.9 trở lên để chạy các script",
-            "co": du, "duong_dan": sys.executable,
-            "version": f"{v.major}.{v.minor}.{v.micro}",
-            **({} if du else {"cach_cai": "Nâng lên Python 3.9 trở lên"})}
+    out = [item("python", True, v >= (3, 9), "Python 3.9+ to run the scripts", f"{v.major}.{v.minor}.{v.micro}")]
+    out.append(item("venv", True, VENV_PY.exists(), f"skill venv {VENV}", str(VENV_PY) if VENV_PY.exists() else None,
+                    "venv"))
+    pk = packages([("numpy", "numpy"), ("soundfile", "soundfile"), ("faster_whisper", "faster-whisper"),
+                   ("edge_tts", "edge-tts"), ("playwright", "playwright"), ("requests", "requests")])
+    for imp, need, what in (("numpy", True, "audio math of make_voice.py"),
+                            ("soundfile", True, "writes voice.wav in make_voice.py"),
+                            ("faster_whisper", True, "word timing in make_voice.py, edit_video.py, measure_video.py"),
+                            ("edge_tts", False, "free voice engine edge of make_voice.py"),
+                            ("playwright", False, "grab_web.py screenshots of real pages"),
+                            ("requests", False, "fetch_stock.py and generate_image_cf.py")):
+        out.append(item(imp, need, pk.get(imp), what, pk.get(imp), "package"))
+    ff = first_line(["ffmpeg", "-version"])
+    out.append(item("ffmpeg", True, ff, "cut, join, mix, export", (re.search(r"version (\S+)", ff or "") or [0, None])[1],
+                    "ffmpeg"))
+    out.append(item("ffprobe", True, first_line(["ffprobe", "-version"]), "measure size and duration", None, "ffmpeg"))
+    try:
+        listing = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True,
+                                 timeout=30).stdout if ff else ""
+    except (OSError, subprocess.SubprocessError):
+        listing = ""
+    got = has_filters(listing)
+    for f, what in FILTERS.items():
+        out.append(item(f"ffmpeg filter {f}", True, f in got, what, None, "filter"))
+    nb = node_bin()
+    nv = first_line([nb, "--version"]) if nb else None
+    out.append(item("node", False, nv and vtuple(nv)[:2] >= NODE_MIN,
+                    f"HyperFrames render, Node {'.'.join(map(str, NODE_MIN))}+", nv, "node"))
+    if nv and vtuple(nv)[:2] < NODE_MIN:
+        out[-1]["install"] = f"found {nv}, need {'.'.join(map(str, NODE_MIN))}+: {how('node')}"
+    for s in HF_SKILLS:
+        out.append(item(f"skill {s}", False, (SKILLS_DIR / s / "SKILL.md").exists(),
+                        f"HyperFrames skill, pinned CLI {HYPERFRAMES_CLI}", None, "hf-skills"))
+    browser = (any(shutil.which(b) for b in ("msedge", "microsoft-edge", "google-chrome", "chrome", "chromium"))
+               or any((Path.home() / ".cache" / "ms-playwright").glob("chromium-*"))
+               or any((Path(os.environ.get("LOCALAPPDATA", "")) / "ms-playwright").glob("chromium-*")))
+    out.append(item("browser for grab_web.py", False, browser, "Edge, Chrome or Playwright Chromium", None, "browser"))
+    out.append(item("yt-dlp", False, first_line(["yt-dlp", "--version"]), "download reference videos to study",
+                    first_line(["yt-dlp", "--version"]), "yt-dlp"))
+    out.append(key("GEMINI_API_KEY", ".gemini_key", "Gemini TTS engine and the Gemini API route",
+                   "get a key at https://aistudio.google.com/apikey"))
+    out.append(key("PEXELS_API_KEY", ".pexels_key", "free stock photos and clips (fetch_stock.py)",
+                   "register at https://www.pexels.com/api/"))
+    out.append(key("CLOUDFLARE_ACCOUNT_ID", ".cloudflare_account", "account of the Workers AI token below",
+                   "copy the Account ID from https://dash.cloudflare.com"))
+    out.append(key("CLOUDFLARE_API_TOKEN", ".cloudflare_token", "free images on Workers AI (generate_image_cf.py)",
+                   "make a token with Workers AI rights at https://dash.cloudflare.com"))
+    return out
 
 
-def chay():
-    kq = [
-        kiem_python(),
-        kiem_api_key(),
-        kiem_lenh("ffmpeg", True, "Ghép, đổi tỉ lệ, xuất video"),
-        kiem_lenh("ffprobe", True, "Đo kích thước và thời lượng, dùng để tự kiểm chứng"),
-        kiem_node(),
-        kiem_lenh("npx", False, "Cần cho đường HyperFrames và đường Remotion", co_version=False),
-        kiem_lenh("yt-dlp", False, "Chỉ cần khi muốn tải video tham khảo về học"),
-        kiem_lenh("curl", False, "Tải file từ URL ký tên của Flow"),
-        # Ba đường miễn phí dưới đây đều tuỳ chọn. Thiếu chúng thì skill vẫn
-        # chạy đủ, chỉ là mọi thứ đều tính vào quota Google.
-        kiem_key(
-            "PEXELS_API_KEY", ".pexels_key",
-            "Tuỳ chọn. Tải ảnh và video stock miễn phí làm B-roll, đỡ tốn credit Veo",
-            "Đăng ký miễn phí tại https://www.pexels.com/api/ rồi đặt biến môi "
-            "trường PEXELS_API_KEY, hoặc ghi vào file ~/.pexels_key",
-            bat_buoc=False,
-        ),
-        kiem_key(
-            "CLOUDFLARE_ACCOUNT_ID", ".cloudflare_account",
-            "Tuỳ chọn. Sinh ảnh miễn phí qua Workers AI, 10.000 Neuron mỗi ngày",
-            "Lấy Account ID tại https://dash.cloudflare.com rồi đặt biến môi "
-            "trường CLOUDFLARE_ACCOUNT_ID, hoặc ghi vào file ~/.cloudflare_account",
-            bat_buoc=False,
-        ),
-        kiem_key(
-            "CLOUDFLARE_API_TOKEN", ".cloudflare_token",
-            "Tuỳ chọn. Đi kèm CLOUDFLARE_ACCOUNT_ID, token cần quyền Workers AI",
-            "Tạo token có quyền Workers AI tại https://dash.cloudflare.com rồi đặt "
-            "biến môi trường CLOUDFLARE_API_TOKEN, hoặc ghi vào file ~/.cloudflare_token",
-            bat_buoc=False,
-        ),
-        kiem_goi_python(
-            "edge_tts",
-            "Giọng đọc miễn phí có tiếng Việt, bắt buộc cho render_hyperframes.py",
-            "pip install edge-tts",
-        ),
-        kiem_goi_python(
-            "requests",
-            "Cần cho fetch_stock.py và generate_image_cf.py",
-            "pip install requests",
-        ),
-    ]
-    return kq
-
-
-# Mỗi đường sản xuất cần gì ngoài python, ffmpeg, ffprobe. Đường Flow chỉ cần trình duyệt.
-DUONG = {
-    "Đường HyperFrames (mặc định)": ["node", "npx", "edge_tts"],
-    "Đường Gemini API": ["GEMINI_API_KEY"],
-    "Đường Remotion": ["node", "npx"],
+ROUTES = {
+    "voice and captions": ["venv", "numpy", "soundfile", "faster_whisper", "ffmpeg filter rubberband"],
+    "HyperFrames render": ["node"] + [f"skill {s}" for s in HF_SKILLS],
+    "edit an existing video": ["faster_whisper", "ffmpeg filter subtitles"],
+    "web cards": ["playwright", "browser for grab_web.py"],
 }
 
 
-def in_bang(kq):
-    print("Kiểm tra môi trường cho skill ai-video-studio")
-    print(f"Hệ điều hành: {sys.platform}")
+def table(rows):
+    print(f"ai-video-studio doctor, platform {sys.platform}, Python {sys.executable}\n")
+    w = max(len(r["name"]) for r in rows)
+    for r in rows:
+        mark = "ok" if r["ok"] else ("MISSING" if r["required"] else "missing")
+        print(f"  {mark:<7}  {r['name']:<{w}}  {'required' if r['required'] else 'optional'}  {r['version'] or ''}")
+        if not r["ok"]:
+            print(f"           {r['what']}\n           install: {r.get('install', 'see the docs')}")
+    ok = {r["name"] for r in rows if r["ok"]}
     print()
-    rong = max(len(k["ten"]) for k in kq)
-    for k in kq:
-        dau = "co " if k["co"] else ("THIEU" if k["bat_buoc"] else "thieu")
-        nhan = "bắt buộc" if k["bat_buoc"] else "tuỳ chọn"
-        print(f"  [{dau:>5}] {k['ten']:<{rong}}  ({nhan})  {k.get('version') or ''}")
-        if not k["co"]:
-            print(f"          {k['mo_ta']}")
-            print(f"          Cài bằng: {k.get('cach_cai', 'tự cài')}")
-    print()
-    thieu_bb = [k["ten"] for k in kq if k["bat_buoc"] and not k["co"]]
-    thieu_tc = [k["ten"] for k in kq if not k["bat_buoc"] and not k["co"]]
-    if thieu_bb:
-        print(f"THIẾU thứ bắt buộc: {', '.join(thieu_bb)}. Cài xong hãy chạy lại.")
-    else:
-        print("Đủ thứ bắt buộc: python, ffmpeg, ffprobe.")
-    co = {k["ten"] for k in kq if k["co"]}
-    for duong, can in DUONG.items():
-        thieu = [x for x in can if x not in co]
-        print(f"{duong}: {'sẵn sàng' if not thieu else 'thiếu ' + ', '.join(thieu)}")
-    if thieu_tc:
-        print(f"Thiếu tuỳ chọn: {', '.join(thieu_tc)}. Chỉ ảnh hưởng các đường tương ứng.")
-    return 1 if thieu_bb else 0
+    for route, need in ROUTES.items():
+        miss = [n for n in need if n not in ok]
+        print(f"{route}: {'ready' if not miss else 'missing ' + ', '.join(miss)}")
+    bad = [r["name"] for r in rows if r["required"] and not r["ok"]]
+    print("\nall required items present" if not bad else f"\nMISSING required: {', '.join(bad)}")
+    return 1 if bad else 0
+
+
+def selftest():
+    listing = (" T.. = Timeline support\n ------\n ..C rubberband        A->A       Apply time-stretching.\n"
+               " ... subtitles         V->V       Render text subtitles.\n |-> anullsink  A->|  null\n")
+    assert {"rubberband", "subtitles"} <= has_filters(listing) and "Timeline" not in has_filters(listing)
+    assert vtuple("v22.19.0")[:2] >= NODE_MIN and vtuple("v22.12.1")[:2] < NODE_MIN and vtuple("v24.16.0") == (24, 16, 0)
+    r = item("x", True, None, "thing", kind="ffmpeg")
+    assert r["ok"] is False and r["install"] == how("ffmpeg") and "install" not in item("y", True, "1.0", "t", kind="ffmpeg")
+    assert all(k in INSTALL[c] for c in ("ffmpeg", "filter", "node", "yt-dlp") for k in ("linux", "darwin", "win32"))
+    assert set(n for need in ROUTES.values() for n in need) <= {r["name"] for r in collect()}, "route names drifted"
+    print("doctor selftest ok")
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--json", action="store_true", help="Xuất JSON thay vì bảng chữ")
-    args = ap.parse_args()
-    kq = chay()
-    if args.json:
-        thieu = [k["ten"] for k in kq if k["bat_buoc"] and not k["co"]]
-        print(json.dumps({"platform": sys.platform, "san_sang": not thieu,
-                          "thieu_bat_buoc": thieu, "chi_tiet": kq},
-                         ensure_ascii=False, indent=2))
-        return 1 if thieu else 0
-    return in_bang(kq)
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--selftest", action="store_true")
+    a = p.parse_args()
+    if a.selftest:
+        return selftest()
+    rows = collect()
+    if a.json:
+        bad = [r["name"] for r in rows if r["required"] and not r["ok"]]
+        print(json.dumps({"platform": sys.platform, "ready": not bad, "missing_required": bad, "items": rows},
+                         ensure_ascii=False, indent=1))
+        return 1 if bad else 0
+    return table(rows)
 
 
 if __name__ == "__main__":

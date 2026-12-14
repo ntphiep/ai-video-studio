@@ -45,8 +45,9 @@ def main():
         problems.append(f"playwright chromium not installed (grab_web.py needs a browser): {r.stderr[-300:]}")
 
     print(f"venv ready: {py}")
-    print("run the scripts with it, for example:")
-    print(f"  {py} {Path(__file__).resolve().parent / 'make_voice.py'} --selftest")
+    print("run the scripts with it; check the machine and the scripts with:")
+    print(f"  {py} {Path(__file__).resolve().parent / 'doctor.py'}")
+    print(f"  {py} {Path(__file__).resolve().parent / 'selftest.py'}")
     for p in problems:
         print("MISSING:", p)
     sys.exit(1 if problems else 0)

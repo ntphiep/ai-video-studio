@@ -94,7 +94,7 @@ VEOS = {
     "fast": "veo-3.1-fast-generate-preview",
     "standard": "veo-3.1-generate-preview",  # "3.1 Quality" trong Flow
 }
-OMNI = "gemini-omni-1.1-flash"
+OMNI = "gemini-omni-1.2-flash"  # live model list 14/12/2026 has only 1.2
 IMAGE_MODELS = {
     "nano-banana-2": "gemini-3.1-flash-image",
     "nano-banana-pro": "gemini-3-pro-image",

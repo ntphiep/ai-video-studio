@@ -102,7 +102,7 @@ Base URL là `https://generativelanguage.googleapis.com/v1beta`; Google chạy 3
 - Nối dài qua API ngược với Flow: Veo 3.1 và Fast nối được tới 148 giây, Lite thì không.
 - Omni qua API sửa hay nối video tối đa 10 giây, tổng đầu ra tối đa 40 giây, chỉ nối vào cuối; không nhận `temperature`, system instruction [https://ai.google.dev/gemini-api/docs/omni].
 - Model live ngày 14/12/2026 qua Composio gồm `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `gemini-3.1-flash-image`, `gemini-3-pro-image`, `gemini-omni-1.2-flash`, `lyria-3.5`; không thấy model `veo` nào.
-- `config.py` vẫn ghi `OMNI = "gemini-omni-1.1-flash"`, cũ hơn bản 1.2 thấy live; người giữ `scripts/` cần đối chiếu.
+- `config.py` ghi `OMNI = "gemini-omni-1.2-flash"` từ 15/12/2026, khớp bản thấy live; id Veo, `gemini-3.1-flash-lite-image`, `lyria-3-clip-preview`, `lyria-3-pro-preview`, `gemini-3.5-flash` trong `config.py` không có trong danh sách trên [chưa xác minh còn sống hay không].
 - Giá API theo giây từ phiên cũ chưa đối chiếu trang giá chính thức [chưa xác minh]; hỏi người dùng trước mọi lần gọi tốn tiền.
 
 ## 7. Viết prompt

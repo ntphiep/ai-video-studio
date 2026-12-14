@@ -25,7 +25,7 @@ Helpers (sel = CSS selector, element or list; opts are optional):
               shake(sel,t,{amp})  whip(out,in,t,{dir})
   real things photo(target): sizes a .k-frame > .k-layer > img block
               webCard(id,name,{zoom,height}) + mark(id,phrase,t,{read,lh}): the screenshot and boxes from grab_web.py
-  captions    capPop(): every caption group of captions_hf.py lands with a small pop, the spoken word bumps
+  captions    capPop(): every caption group of captions_hf.py lands with a small pop, the spoken word lifts
 Coordinates of ring, marker and focus are in the image's own pixels when the .k-layer carries data-iw (image width);
 otherwise in the target's CSS pixels.
 */
@@ -35,7 +35,7 @@ otherwise in the target's CSS pixels.
 .k-frame { position:relative; overflow:hidden; background:#ddd; }
 .k-layer { position:absolute; left:0; top:0; transform-origin:0 0; }
 .k-layer > img { display:block; width:100%; height:auto; }
-.k-cred { position:absolute; left:14px; right:14px; bottom:10px; font-size:29px; font-weight:500; line-height:1.2;
+.k-cred { position:absolute; left:14px; right:14px; bottom:8px; font-size:32px; font-weight:500; line-height:1.2;
   color:#444; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .k-ring { position:absolute; overflow:visible; pointer-events:none; }
 .k-hl { position:absolute; transform-origin:0 50%; mix-blend-mode:multiply; opacity:.85; pointer-events:none; }
@@ -422,9 +422,10 @@ otherwise in the target's CSS pixels.
     };
 
     // ---------- captions (written by captions_hf.py between /*CAPTION_TL*/ markers) ----------
-    // every caption group pops in (except one on screen at 0 s, the hook) and the spoken word bumps up
+    // every caption group pops in (except one on screen at 0 s, the hook) and the spoken word lifts by o.lift px.
+    // No scale on a word: a scaled inline-block grows over the spaces beside it and "ta 384.400 km" reads "ta384.400km".
     K.capPop = (o = {}) => {
-      const { bump = 1.08 } = o;
+      const { lift = 6 } = o;
       tl.getChildren(false, true, false).forEach(tw => {
         const el = tw.targets()[0], at = tw.startTime();
         if (!el || !el.id || tw.duration() > 0) return;
@@ -432,7 +433,7 @@ otherwise in the target's CSS pixels.
           const box = el.querySelector(".box");
           if (box) FT(box, { scale: 0.86, y: 18 }, { scale: 1, y: 0, duration: 0.18, ease: "back.out(2.4)" }, at);
         } else if (/^w\d+-\d+$/.test(el.id) && tw.vars.color) {
-          FT(el, { scale: 1 }, { scale: bump, duration: 0.08, ease: "power2.out", yoyo: true, repeat: 1 }, at);
+          if (lift) FT(el, { y: 0 }, { y: -lift, duration: 0.08, ease: "power2.out", yoyo: true, repeat: 1 }, at);
         }
       });
       return K;
@@ -447,7 +448,7 @@ otherwise in the target's CSS pixels.
       document.querySelectorAll("[data-kit-full]").forEach(c => {
         const e = (+c.dataset.start || 0) + (+c.dataset.duration || 0);
         if (c.dataset.duration && e < end - 0.001)
-          throw new Error(`kit: #${c.id} ends at ${e} s but the root runs ${end} s; give it data-duration="${end}"`);
+          throw new Error(`kit: #${c.id} ends at ${e} s but the root runs ${end} s; run captions_hf.py (it times every data-kit-full clip) or give it data-duration="${end - (+c.dataset.start || 0)}"`);
       });
       tl.progress(1).progress(0);
       return tl;

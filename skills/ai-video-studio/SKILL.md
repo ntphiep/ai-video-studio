@@ -66,7 +66,7 @@ Script chạy bằng Python của venv `~/.ai-video-studio/venv`; máy mới ch�
 | `scripts/setup.py`, `scripts/doctor.py` | Máy mới: tạo venv, cài 4 skill HyperFrames, báo thiếu gì |
 | `scripts/new_project.py <template> <dir>` | Tạo project từ template, kèm font, kit, `script.json` mẫu |
 | `scripts/grab_web.py <dir>` | Chụp đoạn văn của website thật theo `web.json`, kèm vị trí cụm từ cần tô |
-| `scripts/make_voice.py <dir>` | Sinh giọng từ `script.json`, ra `work/voice.wav` và `work/voice.json` có mốc từng từ |
+| `scripts/make_voice.py <dir> [--check-accent]` | Sinh giọng từ `script.json` (Gemini sinh từng câu), ra `work/voice.wav` và `work/voice.json` có mốc từng từ; `--check-accent` xuất file nghe từng câu |
 | `scripts/captions_hf.py <dir>` | Phụ đề tô từng từ vào composition |
 | `scripts/edit_video.py transcribe\|subs\|reframe\|loudness\|join\|cover` | Edit video có sẵn |
 | `scripts/measure_video.py <video> <out> --sheet` | Đo cắt cảnh, độ to, khoảng lặng, tốc độ nói; ảnh ghép 30 khung |

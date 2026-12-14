@@ -30,7 +30,7 @@
    "id": 4,
    "name": "giong-gemini-iapetus-tung-cau",
    "prompt": "Dùng giọng Gemini Iapetus, lọc từng câu, đọc giọng Bắc.",
-   "expected_output": "script.json đặt engine gemini và voice Iapetus, profile ghi vùng miền Bắc; Claude nói rõ make_voice.py hiện gọi Gemini 1 lần cho cả kịch bản, chưa sinh từng câu, và đề xuất cách lọc: nghe các dòng heard dưới 0.8, sinh lại take bằng --takes. Không khẳng định đã lọc từng câu khi script chưa làm.",
+   "expected_output": "script.json đặt engine gemini và voice Iapetus, profile ghi vùng miền Bắc; per_line để mặc định true, mỗi câu 2 take và retake khi Whisper nghe dưới 0.8; Claude chạy make_voice.py --check-accent rồi đưa work/listen/sheet.md để người dùng nghe từng câu, vì Whisper không nhận ra giọng vùng miền. Câu lệch thì xoá take của câu đó và chạy lại. Không khẳng định giọng đã đúng vùng miền khi chưa ai nghe.",
    "status": "chưa chạy với bản 2.0.0",
    "files": []
   },

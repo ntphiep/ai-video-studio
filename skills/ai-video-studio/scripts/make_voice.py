@@ -1,23 +1,43 @@
 """Make the voice track of a video from script.json, pick the take Whisper hears best, and time every line and word.
 
 Usage:
-  python make_voice.py <project dir> [--takes 2] [--whisper large-v3-turbo]
+  python make_voice.py <project dir> [--takes N] [--whisper large-v3-turbo] [--check-accent]
   python make_voice.py --selftest
 
 <dir>/script.json:
   {"engine": "gemini" | "edge" | "file", "language": "vi", "voice": "Iapetus", "model": "gemini-3.8-flash-tts" (default: TTS in config.py),
    "tempo": 1.12 (optional speed-up, pitch kept), "profile": Gemini prompt header (see references/voice.md),
-   "gap": 0.45 (pause after a line, per-line engines), "lines": [{"say": caption text, "speak": text for the TTS,
-   "pause": optional seconds, "voice": optional per-line voice (edge), "lang": optional, marks a native clip line}]}
+   "per_line": true (gemini: one call per line, default), "takes": 2 (takes per line), "retakes": 2 (extra takes when
+   every take mismatches), "min_heard": 0.8 (a take under this Whisper score is a mismatch),
+   "gap": 0.45 (pause after a line), "lines": [{"say": caption text, "speak": text for the TTS,
+   "pause": optional seconds, "voice": optional per-line voice, "lang": optional language of a foreign example line,
+   "profile": optional per-line header (gemini), "slow_repeat": optional 0.5..0.99, appends a slowed copy}]}
 
 Engines:
-  gemini  the whole script in one call (one voice, natural flow). With GEMINI_API_KEY (or ~/.gemini_key) the script
-          calls the API itself; otherwise it writes work/takes/gemini-<key>.prompt.txt and stops, and the takes are
-          made elsewhere (for example Composio) and saved as work/takes/gemini-<key>-1.wav, -2.wav ...
+  gemini  per_line true (default): one API call per line, same voice and the same "profile" header before every line,
+          "takes" takes per line; the take whose Whisper transcript is closest to "speak" wins; when every take scores
+          under "min_heard" the line is retaken, at most "takes" + "retakes" takes in all. A line with "lang" gets a
+          native-speaker header in that language (or its own "profile") and is scored by Whisper in that language,
+          never retaken (Whisper hears single foreign words badly). Takes are cached as
+          work/takes/gline-<key>-<n>.wav, key = hash of model, voice and prompt, so editing one line regenerates one line.
+          per_line false: the whole script in one call (work/takes/gemini-<key>-<n>.wav), the voice may drift.
+          The key comes from GEMINI_API_KEY or ~/.gemini_key. Without a key, or when the API fails, the script writes
+          one prompt per missing line (work/takes/gline-<key>.prompt.txt) and work/takes/gemini-lines.todo.json with
+          model, voice and the file names to save, then stops; make the takes elsewhere (for example Composio), save
+          them under those names and run again.
   edge    one edge-tts call per line (free, no key; pip install edge-tts), lines joined with pauses.
   file    a human recording at work/voice-raw.wav (or .mp3/.m4a); lines are found by aligning the text.
+Every per-line engine levels each line to the same loudness (RMS -20 dB, peak -3 dB), joins lines with "gap", and
+for "slow_repeat" appends after a 0.35 s pause a copy slowed with ffmpeg atempo (pitch kept).
 Writes <dir>/work/voice.wav (voice only, leveled, long pauses capped) and <dir>/work/voice.json:
-  {"duration", "lines": [{"say", "start", "end", "heard"}], "words": [{"w", "s", "e"}], "heard": score 0..1}
+  {"duration", "lines": [{"say", "start", "end", "heard", "take", "slow": {"start", "end"}}], "words": [{"w", "s", "e"}],
+   "heard": score 0..1}; "slow" only on lines with slow_repeat, and start/end cover the normal-speed copy.
+
+--check-accent: Whisper does not detect accent or regional drift (it transcribes words, a southern and a northern
+reading give the same text). So this flag cannot check accent by itself: it exports work/listen/NN.wav, one short
+file per line, and work/listen/sheet.md, a table of line, file, take, duration and text, for a human (or agy) to
+listen to fast and mark each line. To regenerate a drifted gemini line, delete every take of it
+(work/takes/gline-<key>-*.wav, the key is in the Take column) and run again.
 """
 import argparse, base64, difflib, hashlib, json, os, re, subprocess, sys, urllib.request
 from pathlib import Path
@@ -32,6 +52,11 @@ MAX_GAP = 0.6               # longest pause kept inside a line
 MAX_PAUSE = 1.0             # longest pause anywhere; human short-form voice rarely pauses longer
 RATE = 48000
 RMS_DB, PEAK_DB = -20, -3   # one speech level for every take and engine
+SLOW_PAUSE = 0.35           # pause before the slowed copy of a slow_repeat line
+MIN_HEARD = 0.8             # a take Whisper hears under this score is a mismatch
+LANG_NAMES = {"de": "German", "en": "English", "es": "Spanish", "fr": "French", "it": "Italian", "pt": "Portuguese",
+              "la": "Latin", "nl": "Dutch", "ru": "Russian", "ja": "Japanese", "ko": "Korean", "zh": "Chinese",
+              "th": "Thai", "vi": "Vietnamese"}
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 
@@ -203,10 +228,60 @@ def continuous(d, s, m, raw_files, lang):
     return a, align_lines(s["lines"], words), words, sc
 
 
+def line_tempo(s, L):
+    """A foreign example line keeps its natural speed unless the line sets its own tempo."""
+    return L.get("tempo", 1 if L.get("lang") else s.get("tempo", 1))
+
+
+def whisper_lang(L, lang):
+    return L["lang"].split("-")[0].lower() if L.get("lang") else lang
+
+
+def slowed(a, factor):
+    """The line again, slower, pitch kept (ffmpeg atempo accepts 0.5 to 100)."""
+    np, _ = np_sf()
+    if not 0.5 <= factor < 1:
+        sys.exit(f"slow_repeat must be between 0.5 and 0.99, got {factor}")
+    x = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-",
+                        "-af", f"atempo={factor}", "-f", "f32le", "-"], input=a.astype("float32").tobytes(),
+                       capture_output=True, check=True).stdout
+    return np.frombuffer(x, np.float32).copy()
+
+
+def join_lines(s, parts):
+    """parts: [(script line, leveled audio, words relative to the line, heard, take name)].
+    Lines are joined with their pause; a slow_repeat line gets its slowed copy after SLOW_PAUSE. Line start and end
+    cover the normal copy only, so captions_hf.py times the caption on it; words come from the normal copy."""
+    np, _ = np_sf()
+    out, lines, words, t = [], [], [], 0.0
+    silence = lambda sec: np.zeros(int(RATE * sec), "float32")
+    for k, (L, a, w, heard, take) in enumerate(parts):
+        line = {"say": L["say"], "start": round(t, 3), "end": round(t + len(a) / RATE, 3), "heard": round(heard, 2),
+                "take": take}
+        words += [{"w": x["w"], "s": round(x["s"] + t, 3), "e": round(x["e"] + t, 3)} for x in w]
+        out.append(a)
+        t += len(a) / RATE
+        if L.get("slow_repeat"):
+            sl = slowed(a, float(L["slow_repeat"]))
+            out += [silence(SLOW_PAUSE), sl]
+            line["slow"] = {"start": round(t + SLOW_PAUSE, 3), "end": round(t + SLOW_PAUSE + len(sl) / RATE, 3)}
+            t += SLOW_PAUSE + len(sl) / RATE
+        lines.append(line)
+        if k < len(parts) - 1:
+            pause = min(L.get("pause", s.get("gap", 0.45)), MAX_PAUSE)
+            out.append(silence(pause))
+            t += pause
+    return np.concatenate(out), lines, words
+
+
+def mean_heard(parts):
+    sc = [p[3] for p in parts if not p[0].get("lang")]
+    return sum(sc) / max(len(sc), 1)
+
+
 def per_line(d, s, m, lang):
     """edge-tts, one call per line; each line is cached by its text and voice, so editing one line rereads one line."""
-    np, sf = np_sf()
-    parts, lines, t, scores = [], [], 0.0, []
+    parts = []
     cache = d / "work" / "takes"
     for L in s["lines"]:
         voice = L.get("voice") or s["voice"]
@@ -217,23 +292,149 @@ def per_line(d, s, m, lang):
             for attempt in range(4):  # the service drops connections now and then (ConnectionClosedBeforeAudio)
                 r = subprocess.run([sys.executable, "-m", "edge_tts", "--voice", voice, "--text", L["speak"],
                                     "--write-media", str(part)], capture_output=True, text=True)
-                if r.returncode == 0 and part.stat().st_size:
+                if r.returncode == 0 and part.exists() and part.stat().st_size:
                     break
                 __import__("time").sleep(3 * (attempt + 1))
             else:
                 part.unlink(missing_ok=True)
                 sys.exit(f"edge-tts failed 4 times on: {L['speak']}\n{r.stderr[-400:]}")
             part.replace(f)
-        a = level(tighten(load(f, s.get("tempo", 1)), RATE))
-        if not L.get("lang"):
-            scores.append(score(transcribe(m, a, lang), L["speak"]))
-        lines.append({"say": L["say"], "start": round(t, 3), "end": round(t + len(a) / RATE, 3),
-                      "heard": round(scores[-1], 2) if not L.get("lang") else 1.0})
-        pause = min(L.get("pause", s.get("gap", 0.45)), MAX_PAUSE)
-        parts += [a, np.zeros(int(RATE * pause), "float32")]
-        t += len(a) / RATE + pause
-    a = np.concatenate(parts[:-1])
-    return a, lines, transcribe(m, a, lang), sum(scores) / max(len(scores), 1)
+        a = level(tighten(load(f, line_tempo(s, L)), RATE))
+        if L.get("lang"):  # a native example line: no caption, Whisper is not asked
+            parts.append((L, a, [], 1.0, f.name))
+        else:
+            w = transcribe(m, a, lang)
+            parts.append((L, a, w, score(w, L["speak"]), f.name))
+    a, lines, words = join_lines(s, parts)
+    return a, lines, words, mean_heard(parts)
+
+
+def line_header(s, L):
+    """Prompt header of one Gemini line: the line's own "profile", a native-speaker header for a foreign line, else the
+    script "profile" (the same accent and style note before every line, so every call starts from the same voice)."""
+    if "profile" in L:
+        return L["profile"]
+    if L.get("lang"):
+        name = LANG_NAMES.get(whisper_lang(L, ""), L["lang"])
+        return (f"# AUDIO PROFILE: native {name} speaker\nA native {name} speaker reads one pronunciation example.\n"
+                f"### DIRECTOR'S NOTES\nNative {name} pronunciation, clear and unhurried.\n#### TRANSCRIPT\n")
+    return s.get("profile", "")
+
+
+def line_job(s, L):
+    model, voice = s.get("model", TTS), L.get("voice") or s["voice"]
+    prompt = line_header(s, L) + L["speak"]
+    key = hashlib.sha1(json.dumps(["line", model, voice, prompt]).encode()).hexdigest()[:12]
+    return {"model": model, "voice": voice, "prompt": prompt, "key": key}
+
+
+def line_takes(tdir, key):
+    """Take files of one line, gline-<key>-1.wav, -2.wav ... in number order."""
+    found = [(int(m.group(1)), f) for f in tdir.glob(f"gline-{key}-*.wav")
+             if (m := re.fullmatch(rf"gline-{key}-(\d+)\.wav", f.name))]
+    return [f for _, f in sorted(found)]
+
+
+def take_number(f):
+    return int(f.stem.rsplit("-", 1)[1])
+
+
+def gemini_line_takes(d, s, takes, key):
+    """Make sure every line has at least one take (up to `takes` with a key); otherwise write the prompts and stop."""
+    tdir = d / "work" / "takes"
+    jobs, failed = [line_job(s, L) for L in s["lines"]], None
+    if key:
+        for j in jobs:
+            have = line_takes(tdir, j["key"])
+            last = take_number(have[-1]) if have else 0  # a kept take is never overwritten, new takes go after it
+            for i in range(last + 1, last + 1 + takes - len(have)):
+                try:
+                    gemini_call(j["model"], j["voice"], j["prompt"], key, tdir / f"gline-{j['key']}-{i}.wav")
+                except GeminiError as e:
+                    failed = str(e)
+                    break
+            if failed:
+                break
+    todo = tdir / "gemini-lines.todo.json"
+    missing = [(n, j) for n, j in enumerate(jobs, 1) if not line_takes(tdir, j["key"])]
+    if not missing:
+        todo.unlink(missing_ok=True)
+        return jobs
+    rows = []
+    for n, j in missing:
+        pf = tdir / f"gline-{j['key']}.prompt.txt"
+        pf.write_text(j["prompt"], encoding="utf-8")
+        rows.append({"line": n, "model": j["model"], "voice": j["voice"], "prompt": f"work/takes/{pf.name}",
+                     "save_as": [f"work/takes/gline-{j['key']}-{i}.wav" for i in range(1, max(takes, 1) + 1)]})
+    todo.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    why = f"the Gemini API call failed ({failed})" if failed else "no GEMINI_API_KEY or ~/.gemini_key"
+    sys.exit(f"{len(missing)} of {len(jobs)} lines have no Gemini take, {why}: synthesize each prompt listed in "
+             f"work/takes/{todo.name} with its model and voice, save the audio under its save_as names "
+             f"(one file per take), then run again")
+
+
+def gemini_lines(d, s, lang, takes, key, get_m, wmodel):
+    """Gemini, one call per line: pick the take Whisper hears closest to "speak", retake on mismatch.
+    Whisper results are cached per take in work/takes/gline-<key>.heard.json, so a rerun only hears new takes."""
+    tdir = d / "work" / "takes"
+    jobs = gemini_line_takes(d, s, takes, key)
+    floor, limit = s.get("min_heard", MIN_HEARD), takes + s.get("retakes", 2)
+    parts = []
+    for n, (L, j) in enumerate(zip(s["lines"], jobs), 1):
+        hf = tdir / f"gline-{j['key']}.heard.json"
+        heard = json.loads(hf.read_text(encoding="utf-8")) if hf.exists() else {}
+        lw, tempo = whisper_lang(L, lang), line_tempo(s, L)
+
+        def rate(f):
+            a = level(tighten(load(f, tempo), RATE))
+            st = f.stat()
+            ck = f"{wmodel}|{lw}|{tempo}|{f.name}|{st.st_size}|{st.st_mtime_ns}"
+            if ck not in heard:
+                w = transcribe(get_m(), a, lw)
+                heard[ck] = {"score": round(score(w, L["speak"]), 4), "words": w}
+            return heard[ck]["score"], a, heard[ck]["words"], f.name
+
+        files = line_takes(tdir, j["key"])
+        best = max((rate(f) for f in files), key=lambda r: r[0])
+        while best[0] < floor and key and not L.get("lang") and len(files) < limit:
+            f = tdir / f"gline-{j['key']}-{take_number(files[-1]) + 1}.wav"
+            try:
+                gemini_call(j["model"], j["voice"], j["prompt"], key, f)
+            except GeminiError as e:
+                print(f"retake of line {n} failed, keeping the best take: {e}", flush=True)
+                break
+            files.append(f)
+            r = rate(f)
+            best = r if r[0] > best[0] else best
+        hf.write_text(json.dumps(heard, ensure_ascii=False), encoding="utf-8")
+        print(f"line {n}: {best[0]:.2f} {best[3]} ({len(files)} takes)", flush=True)
+        parts.append((L, best[1], best[2], best[0], best[3]))
+    a, lines, words = join_lines(s, parts)
+    return a, lines, words, mean_heard(parts)
+
+
+def listening_sheet(d, a, s, lines):
+    """work/listen/NN.wav (one line, its slowed copy included) and work/listen/sheet.md for a human to mark accent."""
+    _, sf = np_sf()
+    out = d / "work" / "listen"
+    out.mkdir(parents=True, exist_ok=True)
+    for f in out.glob("[0-9][0-9]*.wav"):  # files of an earlier run of this function
+        f.unlink()
+    rows = ["# Listening sheet", "",
+            "Whisper does not detect accent. Play each file and write ok or drift in the Accent column.",
+            "To regenerate a drifted gemini line, delete every take of it, work/takes/gline-<key>-*.wav with the key of its",
+            "Take cell, and run make_voice.py again: the line gets new takes, the other lines come from the cache.", "",
+            "| # | File | Take | Seconds | Voice | Lang | Say | Heard | Accent |", "|---|---|---|---|---|---|---|---|---|"]
+    for n, (L, src) in enumerate(zip(lines, s["lines"]), 1):
+        end = L.get("slow", {}).get("end", L["end"])
+        cut = a[int(max(L["start"] - 0.1, 0) * RATE): int(min(end + 0.15, len(a) / RATE) * RATE)]
+        sf.write(out / f"{n:02d}.wav", cut, RATE)
+        cell = lambda x: str(x).replace("|", "/").replace("\n", " ")
+        rows.append(f"| {n} | {n:02d}.wav | {cell(L.get('take', ''))} | {len(cut) / RATE:.2f} | "
+                    f"{cell(src.get('voice') or s.get('voice', ''))} | {src.get('lang', '')} | {cell(src['say'])} | "
+                    f"{L['heard']} | |")
+    (out / "sheet.md").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return out
 
 
 def read_script(d):
@@ -246,14 +447,19 @@ def read_script(d):
     return json.loads(f.read_text(encoding="utf-8"))
 
 
-def main(d, takes, wmodel):
+def main(d, takes, wmodel, check_accent=False):
     np, sf = np_sf()
     d = Path(d)
     s = read_script(d)
     (d / "work" / "takes").mkdir(parents=True, exist_ok=True)
     lang = s.get("language", "vi")
     engine = s.get("engine", "gemini")
-    if engine == "gemini":
+    takes = takes or s.get("takes", 2)
+    if engine == "gemini" and s.get("per_line", True):
+        m = []
+        get_m = lambda: m[0] if m else (m.append(whisper(wmodel)) or m[0])  # load Whisper only when a take is new
+        a, lines, words, sc = gemini_lines(d, s, lang, takes, gemini_key(), get_m, wmodel)
+    elif engine == "gemini":
         model, prompt, key = gemini_prompt(s)
         raw = sorted((d / "work" / "takes").glob(f"gemini-{key}-*.wav"))
         failed = None
@@ -286,6 +492,10 @@ def main(d, takes, wmodel):
     print(f"voice {out['duration']} s, {len(lines)} lines, {len(words)} words, heard {out['heard']}")
     if weak:
         print("listen to these lines, Whisper heard under 80 % of them:", *weak, sep="\n  ")
+    if check_accent:
+        where = listening_sheet(d, a, s, lines)
+        print(f"listening sheet: {where / 'sheet.md'} and {len(lines)} wav files; Whisper does not detect accent, "
+              "so listen to each line and mark it")
 
 
 def selftest():
@@ -304,6 +514,7 @@ def selftest():
     assert p.endswith("Một hai.\nBa bốn.") and len(k1) == 12
     selftest_gemini_call()
     selftest_per_line()
+    selftest_gemini_lines()
     import tempfile
     with tempfile.TemporaryDirectory() as t:
         (Path(t) / "kich-ban.json").write_text("{}", encoding="utf-8")
@@ -425,11 +636,142 @@ def selftest_per_line():
         time.sleep = real_sleep
 
 
+def selftest_gemini_lines():
+    """gemini_lines against a fake urlopen that answers WAV tones, real ffmpeg, and a fake Whisper that hears a take
+    by its length: takes per line, retake on mismatch with a limit, lang and voice override, slow repeat, cache,
+    the no-key path with one prompt per line, and the listening sheet."""
+    import io, tempfile, urllib.error
+    np, sf = np_sf()
+    g = globals()
+    real = {k: g[k] for k in ("transcribe", "gemini_key", "whisper")}
+    real_open = urllib.request.urlopen
+    calls, heard_calls, plan = [], [], []
+    # a take of this many seconds is heard as this text
+    hears = {0.5: "sai hết rồi", 0.7: "Một hai", 0.9: "Ba bốn", 0.6: "Vater", 0.4: "Năm sáu"}
+
+    def wav(sec):
+        b = io.BytesIO()
+        sf.write(b, (0.3 * np.sin(np.arange(int(24000 * sec)) * 2 * np.pi * 220 / 24000)).astype("float32"), 24000,
+                 format="WAV", subtype="PCM_16")
+        return b.getvalue()
+
+    def urlopen(req, timeout=None):
+        body = json.loads(req.data)
+        calls.append((body["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"],
+                      body["contents"][0]["parts"][0]["text"]))
+        data = base64.b64encode(wav(plan.pop(0))).decode()
+        return io.BytesIO(json.dumps({"candidates": [{"content": {"parts": [{"inlineData": {
+            "mimeType": "audio/wav", "data": data}}]}}]}).encode())
+
+    def fake_transcribe(m, a, lang):
+        sec = round(len(a) / RATE, 1)
+        heard_calls.append((sec, lang))
+        return [{"w": w, "s": 0.05 + i * 0.1, "e": 0.1 + i * 0.1} for i, w in enumerate(hears[sec].split())]
+
+    g["transcribe"], g["whisper"], urllib.request.urlopen = fake_transcribe, lambda name: None, urlopen
+    try:
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            (d / "work" / "takes").mkdir(parents=True)
+            s = {"engine": "gemini", "voice": "Iapetus", "profile": "# AUDIO PROFILE: Minh\\n#### TRANSCRIPT\\n",
+                 "gap": 0.4, "lines": [{"say": "Một hai.", "speak": "Một hai."},
+                                        {"say": "Ba 4.", "speak": "Ba bốn."},
+                                        {"say": "Vater", "speak": "Vater", "lang": "de", "voice": "Kore",
+                                         "slow_repeat": 0.75}]}
+            # 2 takes per line first: line 1 wrong then right, line 2 wrong twice, line 3 native twice;
+            # then line 2 is retaken once and the retake is right
+            plan[:] = [0.5, 0.7, 0.5, 0.5, 0.6, 0.6, 0.9]
+            a, lines, words, sc = gemini_lines(d, s, "vi", 2, "KEY", lambda: None, "w")
+            assert len(calls) == 7 and not plan, (len(calls), plan)
+            assert calls[0] == ("Iapetus", "# AUDIO PROFILE: Minh\\n#### TRANSCRIPT\\nMột hai."), calls[0]
+            assert calls[4][0] == "Kore" and "native German speaker" in calls[4][1] and calls[4][1].endswith("Vater")
+            assert "Minh" not in calls[4][1], calls[4]  # the Vietnamese accent header is not sent with a German word
+            assert calls[6] == calls[2], calls[6]  # the retake repeats the request of line 2
+            assert (0.6, "de") in heard_calls and (0.7, "vi") in heard_calls, heard_calls
+            assert [L["heard"] for L in lines] == [1.0, 1.0, 1.0] and sc == 1.0, lines
+            assert lines[0]["take"].endswith("-2.wav") and lines[1]["take"].endswith("-3.wav"), lines
+            assert abs(lines[0]["end"] - 0.7) < 0.03 and abs(lines[1]["start"] - (lines[0]["end"] + 0.4)) < 0.002, lines
+            sl = lines[2]["slow"]
+            assert abs(sl["start"] - lines[2]["end"] - SLOW_PAUSE) < 0.002, lines[2]
+            assert abs((sl["end"] - sl["start"]) - (lines[2]["end"] - lines[2]["start"]) / 0.75) < 0.03, lines[2]
+            assert abs(len(a) / RATE - sl["end"]) < 0.002, (len(a) / RATE, sl)
+            l1 = [w for w in words if lines[1]["start"] <= w["s"] <= lines[1]["end"]]
+            assert [w["w"] for w in l1] == ["Ba", "bốn"] and all({"w", "s", "e"} == set(w) for w in words), words
+            ref = sorted(f.name for f in (d / "work" / "takes").glob("gline-*.wav"))
+            assert len(ref) == 7, ref
+
+            calls.clear(), heard_calls.clear()  # rerun: every take and every Whisper result comes from the cache
+            a2, lines2, _, _ = gemini_lines(d, s, "vi", 2, "KEY", lambda: None, "w")
+            assert calls == [] and heard_calls == [] and lines2 == lines and len(a2) == len(a), (calls, heard_calls)
+
+            k0 = line_job(s, s["lines"][0])["key"]  # delete take 1 of line 1, keep take 2: the new take is number 3
+            (d / "work" / "takes" / f"gline-{k0}-1.wav").unlink()
+            kept = (d / "work" / "takes" / f"gline-{k0}-2.wav").read_bytes()
+            calls.clear()
+            plan[:] = [0.5]
+            gemini_lines(d, s, "vi", 2, "KEY", lambda: None, "w")
+            assert len(calls) == 1 and (d / "work" / "takes" / f"gline-{k0}-3.wav").exists(), calls
+            assert (d / "work" / "takes" / f"gline-{k0}-2.wav").read_bytes() == kept
+
+            calls.clear()
+            s["lines"][1]["speak"] = "Ba bốn!"  # one edited line: only that line is regenerated
+            plan[:] = [0.9, 0.9]
+            gemini_lines(d, s, "vi", 2, "KEY", lambda: None, "w")
+            assert len(calls) == 2 and all(c[1].endswith("Ba bốn!") for c in calls), calls
+
+            calls.clear()  # a line that never matches stops at takes + retakes
+            s2 = {"voice": "Iapetus", "retakes": 2, "lines": [{"say": "Năm.", "speak": "Bảy tám."}]}
+            plan[:] = [0.4] * 4
+            _, l3, _, _ = gemini_lines(d, s2, "vi", 2, "KEY", lambda: None, "w")
+            assert len(calls) == 4 and l3[0]["heard"] < 0.8, (len(calls), l3)
+            calls.clear()
+            gemini_lines(d, s2, "vi", 2, "KEY", lambda: None, "w")
+            assert calls == [], calls  # the limit counts the takes on disk, a rerun spends nothing
+
+            where = listening_sheet(d, a, s, lines)
+            sheet = (where / "sheet.md").read_text(encoding="utf-8")
+            assert sorted(f.name for f in where.glob("*.wav")) == ["01.wav", "02.wav", "03.wav"], list(where.iterdir())
+            assert "does not detect accent" in sheet and "| 3 | 03.wav |" in sheet and "| Kore | de | Vater |" in sheet
+            assert sf.info(str(where / "03.wav")).duration > sl["end"] - lines[2]["start"], sheet  # slowed copy kept
+
+        with tempfile.TemporaryDirectory() as t:  # no key: one prompt per line, then takes dropped in by hand
+            d = Path(t)
+            (d / "work" / "takes").mkdir(parents=True)
+            (d / "script.json").write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")
+            calls.clear()
+            g["gemini_key"] = lambda: None
+            try:
+                main(d, None, "w")
+                raise AssertionError("main did not stop without a key")
+            except SystemExit as e:
+                assert "3 of 3 lines" in str(e) and "gemini-lines.todo.json" in str(e), e
+            todo = json.loads((d / "work" / "takes" / "gemini-lines.todo.json").read_text(encoding="utf-8"))
+            assert calls == [] and [r["line"] for r in todo] == [1, 2, 3] and todo[2]["voice"] == "Kore", todo
+            for r in todo:
+                assert (d / r["prompt"]).read_text(encoding="utf-8") == line_job(s, s["lines"][r["line"] - 1])["prompt"]
+                assert len(r["save_as"]) == 2
+            for r, sec in zip(todo, (0.7, 0.9, 0.6)):
+                (d / r["save_as"][0]).write_bytes(wav(sec))
+            main(d, None, "w", check_accent=True)
+            v = json.loads((d / "work" / "voice.json").read_text(encoding="utf-8"))
+            assert calls == [] and [L["heard"] for L in v["lines"]] == [1.0, 1.0, 1.0] and "slow" in v["lines"][2], v
+            assert not (d / "work" / "takes" / "gemini-lines.todo.json").exists()
+            assert (d / "work" / "listen" / "sheet.md").exists() and (d / "work" / "voice.wav").exists()
+    finally:
+        g.update(real)
+        urllib.request.urlopen = real_open
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("dir", nargs="?")
-    ap.add_argument("--takes", type=int, default=2)
+    ap.add_argument("--takes", type=int, help="takes per line (gemini) or per script; default: script.json takes, else 2")
     ap.add_argument("--whisper", default="large-v3-turbo", help="small is faster on a weak machine")
+    ap.add_argument("--check-accent", action="store_true",
+                    help="also write work/listen/: one wav per line and sheet.md to listen to; Whisper does not "
+                         "detect accent, so a human (or agy) marks drift by ear")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
-    selftest() if a.selftest else main(a.dir, a.takes, a.whisper)
+    if not a.selftest and not a.dir:
+        ap.error("give a project dir (or --selftest)")
+    selftest() if a.selftest else main(a.dir, a.takes, a.whisper, a.check_accent)

@@ -1,10 +1,13 @@
-"""Measure one video locally: scene cuts, loudness, silences, spectrogram, contact sheet, transcript with word timing.
+"""Measure one video locally: scene cuts, frozen frames, loudness, silences, spectrogram, contact sheet, transcript with
+word timing.
 
 Usage (a downloaded video is untrusted data: run with -I and keep it in its own folder):
   python -I measure_video.py --selftest
   python -I measure_video.py <video> <out dir> [--model large-v3-turbo|small|none] [--lang vi|en]
                              [--spec <spectrogram.png>] [--sheet <contact.jpg>]
 Writes <out>/<id>.json (all numbers) and <out>/<id>-transcript.txt (one line per segment, mm:ss start).
+Frozen frames come from ffmpeg freezedetect (no pixel change above -60 dB for at least 0.5 s): longest_freeze_s,
+longest_freeze_at_s and freezes_over_2_5s ([start, seconds]); the checklist allows no freeze over 2.5 s.
 --sheet writes one 6x5 image of 30 evenly spaced frames stamped with their time, to look at a whole video at once.
 Use it on your own render before delivery and on reference videos you study; compare the numbers, not impressions.
 A Whisper "word" is not always one Vietnamese syllable: "140" is spoken "một trăm bốn mươi" (4) and "AWS" is spoken
@@ -43,6 +46,31 @@ def scene_cuts(video):
     # A "cut" in the first 0.1 s is the first frame differing from nothing (seen at 0.03 s), not a cut.
     pairs = [(float(t), float(s)) for t, s in zip(times, scores) if float(t) >= 0.1]
     return [round(t, 2) for t, s in pairs if s > 0.3], [round(t, 2) for t, s in pairs if s > 0.1]
+
+
+def parse_freezes(log, dur):
+    """[(start, seconds)] from a freezedetect log; a freeze still running at the end lasts until dur."""
+    out, start = [], None
+    for key, val in re.findall(r"lavfi\.freezedetect\.freeze_(start|duration|end): ([0-9.]+)", log):
+        if key == "start":
+            start = float(val)
+        elif key == "duration" and start is not None:
+            out.append((round(start, 2), round(float(val), 2)))
+            start = None
+    if start is not None:
+        out.append((round(start, 2), round(dur - start, 2)))
+    return out
+
+
+def freezes(video, dur):
+    log = ff(["-i", video, "-an", "-vf", "scale=320:-2,freezedetect=n=-60dB:d=0.5", "-f", "null", "-"])
+    return parse_freezes(log, dur)
+
+
+def freeze_stats(fz):
+    longest = max(fz, key=lambda f: f[1], default=(0.0, 0.0))
+    return {"longest_freeze_s": longest[1], "longest_freeze_at_s": longest[0] if fz else None,
+            "freezes_over_2_5s": [[a, d] for a, d in fz if d > 2.5]}
 
 
 def loudness(video):
@@ -135,6 +163,7 @@ def main():
         "changes_scene_0_1": len(cuts1),
         "changes_per_min_0_1": round(len(cuts1) / dur * 60, 1),
         "cut_times_0_3": cuts3,
+        **freeze_stats(freezes(str(vid), dur)),
         **loudness(str(vid)),
     }
     s40 = silences(str(vid), "-40dB", 0.3)
@@ -165,6 +194,13 @@ def selftest():
     # Self-check of the pause math on a tiny fake word list.
     st = speech_stats([(0.0, 0.5, "a"), (0.6, 1.0, "b"), (2.5, 3.0, "c")], 6.0)
     assert st["longest_gap_s"] == 1.5 and st["gaps_over_0_3s"] == 1 and st["tail_after_last_word_s"] == 3.0
+    log = ("[freezedetect @ 0x1] lavfi.freezedetect.freeze_start: 1.5\n[freezedetect @ 0x1] "
+           "lavfi.freezedetect.freeze_duration: 3.25\n[freezedetect @ 0x1] lavfi.freezedetect.freeze_end: 4.75\n"
+           "[freezedetect @ 0x1] lavfi.freezedetect.freeze_start: 8.0\n")
+    fz = parse_freezes(log, 9.0)
+    assert fz == [(1.5, 3.25), (8.0, 1.0)], fz  # the last freeze runs to the end of the video
+    assert freeze_stats(fz) == {"longest_freeze_s": 3.25, "longest_freeze_at_s": 1.5, "freezes_over_2_5s": [[1.5, 3.25]]}
+    assert freeze_stats([])["longest_freeze_s"] == 0.0
     # Syllables of an expanded number (the spoken_vi.py selftest covers spoken() and syllables() themselves).
     assert speech_stats([(0.0, 0.5, "140"), (0.5, 1.0, "câu")], 60.0)["syllables"] == 5
     print("measure_video selftest ok")

@@ -12,7 +12,7 @@ Loại này là video 9:16, 40 tới 60 giây, kể 1 chuyện có thật bằng
 | `assets/web/web.js`, `earthrise-vi.png` | Thẻ website mẫu do `grab_web.py` sinh |
 | `hyperframes.json` | Cấu hình project của HyperFrames |
 
-- Lệnh `new_project.py short-9x16 <dir>` chép template, thêm font từ `assets/fonts/`, `assets/kit/kit.js`, `meta.json` và folder `work/`.
+- Lệnh `new_project.py short-9x16 <dir>` chép template, thêm font từ `assets/fonts/`, cả folder `assets/kit/` (`kit.js`, `sfx/`, `music/`), `meta.json` và folder `work/`.
 - Mỗi cảnh đổi giờ bằng `data-start` và `data-duration` của clip; code đọc qua `K.S("s2")` nên không sửa số trong script [comment đầu `index.html`].
 - Màu và font là các biến composition khai báo trên thẻ `<html>`, gồm biến màu `paper`, `ink`, `accent`, `highlight`, `accent3` và biến font `fontDisplay`, `fontBody`.
 - Phụ đề do `captions_hf.py` ghi giữa marker `<!--CAPTIONS-->` và `/*CAPTION_TL*/`; không sửa tay vùng này.

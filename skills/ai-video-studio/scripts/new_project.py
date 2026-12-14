@@ -8,7 +8,7 @@ Usage:
 Templates live in ../assets/templates/<name>/ (short-9x16, explainer-16x9, slideshow).
 Copies the template into <project dir> (which must be missing or empty), then adds what the template does not ship:
   assets/fonts/*.ttf      from ../assets/fonts/
-  assets/kit/kit.js       from ../assets/kit/kit.js, when it exists
+  assets/kit/...          the whole ../assets/kit/ folder (kit.js, kit.css, sfx/, music/, whatever it holds)
   script.json             starter voice lines in the schema make_voice.py and captions_hf.py read
   meta.json               {"title", "template", "width", "height", "created", "plugin"}
   work/                   make_voice.py writes voice.wav and voice.json here
@@ -73,9 +73,9 @@ def create(template, dest, title=None, engine="edge", voice=None, lang="vi", roo
         raise SystemExit(f"{dest} is not empty: pick a new folder")
     shutil.copytree(src, dest, ignore=SKIP, dirs_exist_ok=True)
     extra = [(f, Path("assets/fonts") / f.name) for f in sorted((skill / "assets" / "fonts").glob("*.ttf"))]
-    kit = skill / "assets" / "kit" / "kit.js"
-    if kit.exists():
-        extra.append((kit, Path("assets/kit/kit.js")))
+    kit = skill / "assets" / "kit"
+    extra += [(f, Path("assets/kit") / f.relative_to(kit)) for f in sorted(kit.rglob("*"))
+              if f.is_file() and f.name != ".DS_Store" and "__pycache__" not in f.parts]  # sfx are .wav: not SKIP
     for f, rel in extra:
         if not (dest / rel).exists():
             (dest / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -108,10 +108,16 @@ def selftest():
         (skill / "assets" / "fonts" / "A.ttf").write_bytes(b"font")
         (skill / "assets" / "kit").mkdir()
         (skill / "assets" / "kit" / "kit.js").write_text("// kit", encoding="utf-8")
+        (skill / "assets" / "kit" / "kit.css").write_text("/* kit */", encoding="utf-8")
+        (skill / "assets" / "kit" / "sfx").mkdir()
+        (skill / "assets" / "kit" / "sfx" / "pop.wav").write_bytes(b"RIFF")
+        (skill / "assets" / "kit" / "music").mkdir()
+        (skill / "assets" / "kit" / "music" / "bed.m4a").write_bytes(b"m4a")
+        (skill / "assets" / "kit" / ".DS_Store").write_bytes(b"junk")
 
         files = create("short-9x16", t / "p1", title="Demo", root=root, skill=skill)
-        assert files == ["assets/fonts/A.ttf", "assets/kit/kit.js", "assets/logo.svg", "index.html", "meta.json",
-                         "script.json"], files
+        assert files == ["assets/fonts/A.ttf", "assets/kit/kit.css", "assets/kit/kit.js", "assets/kit/music/bed.m4a",
+                         "assets/kit/sfx/pop.wav", "assets/logo.svg", "index.html", "meta.json", "script.json"], files
         assert (t / "p1" / "work").is_dir() and not (t / "p1" / "node_modules").exists()
         s = json.loads((t / "p1" / "script.json").read_text(encoding="utf-8"))
         assert s["engine"] == "edge" and s["voice"] == "vi-VN-HoaiMyNeural" and all({"say", "speak"} <= set(L)

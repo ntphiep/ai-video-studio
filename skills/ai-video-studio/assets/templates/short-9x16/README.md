@@ -34,8 +34,8 @@ and `web.json`. Audio slots: `#voice`, `#music`, `#say-a`/`#say-b` (`data-peaks`
 |---|---|---|
 | `assets/media/earthrise.jpg` | https://commons.wikimedia.org/wiki/File:NASA-Apollo8-Dec24-Earthrise.jpg | public domain (NASA) |
 | `assets/media/aldrin.jpg` | https://commons.wikimedia.org/wiki/File:Aldrin_Apollo_11_original.jpg | public domain (NASA) |
-| `assets/web/earthrise-vi.png` | https://vi.wikipedia.org/wiki/Tr%C3%A1i_%C4%90%E1%BA%A5t_m%E1%BB%8Dc | CC BY-SA 4.0 |
+| `assets/web/earthrise-nasa.png` | https://www.nasa.gov/image-article/apollo-8-earthrise/, captured by `grab_web.py` from `web.json` | public domain (text of a U.S. government agency, 17 U.S.C. 105; NASA guidelines: https://www.nasa.gov/nasa-brand-center/images-and-media/) |
 | `assets/say/moon-en.m4a` | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-moon.wav | CC0, Lingua Libre |
-| `assets/say/lune-fr.m4a` | https://commons.wikimedia.org/wiki/File:LL-Q150_(fra)-LuneMarine-Lune.wav | CC BY-SA 4.0, LuneMarine |
+| `assets/say/lune-fr.m4a` | https://commons.wikimedia.org/wiki/File:LL-Q150_(fra)-Poslovitch-lune.wav, silence trimmed, AAC | CC0, Lingua Libre |
 | `assets/fonts/NotoSans-IPA.ttf` | subset of Noto Sans Regular (IPA, Latin), license in `OFL-NotoSans.txt` | OFL 1.1 |
 | `assets/kit/music/bed.m4a` | https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg | public domain |

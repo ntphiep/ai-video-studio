@@ -2,6 +2,7 @@
 
 Usage: python grab_web.py <project dir>        (reads <dir>/web.json; needs playwright, uses Edge or Chrome if present)
        python grab_web.py --selftest
+The short-9x16 template ships a web.json for its web card; edit it and run this script again.
 <dir>/web.json: [{"name": png name, "url", "find": text that only the wanted paragraph contains,
                   "marks": [phrases to highlight, copied exactly from the page text]}]
 Writes <dir>/assets/web/<name>.png (2x pixels) and <dir>/assets/web/web.js:
@@ -122,4 +123,11 @@ def selftest():
 
 
 if __name__ == "__main__":
-    selftest() if sys.argv[1] == "--selftest" else main(sys.argv[1])
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("dir", nargs="?", help="project folder holding web.json")
+    ap.add_argument("--selftest", action="store_true")
+    a = ap.parse_args()
+    if not a.selftest and not a.dir:
+        ap.error("give a project folder (or --selftest)")
+    selftest() if a.selftest else main(a.dir)

@@ -116,7 +116,7 @@
 
             <!-- s2: web quote card: zooms until a line reads at phone size, pans along the phrase as it is highlighted -->
             <section id="s2" class="clip station" data-start="2.6" data-duration="2.9" data-track-index="2" style="left:1300px;top:1300px">
-              <div id="s2-tag" class="tag" style="left:124px;top:304px;background:var(--accent3);color:#fff">Wikipedia tiếng Việt</div>
+              <div id="s2-tag" class="tag" style="left:124px;top:304px;background:var(--accent3);color:#fff">NASA</div>
               <div id="s2-web" style="position:absolute;left:124px;top:388px;width:768px;rotate:-1deg"></div>
               <div id="s2-num" class="num" style="top:660px"><span id="s2-count">0</span><small>km</small></div>
               <div id="s2-note" class="note" style="top:830px">khoảng cách trung bình</div>
@@ -154,7 +154,7 @@
                 <div class="word">Lune</div>
                 <div class="ipa">/lyn/</div>
                 <div id="s4-b-wave" class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                <div class="src">Lingua Libre<br>LuneMarine</div>
+                <div class="src">Lingua Libre<br>Poslovitch</div>
               </div>
             </section>
           </div>
@@ -174,8 +174,8 @@
       <audio id="music" class="clip" data-kit-full src="assets/kit/music/bed.m4a" data-start="0" data-duration="10" data-track-index="11" data-volume="0.3" data-fade-in="0.5" data-fade-out="1.2"></audio>
       <audio id="say-a" class="clip" src="assets/say/moon-en.m4a" data-at="s4:+0.8" data-start="8.0" data-duration="0.48" data-track-index="13" data-volume="1"
         data-peaks="0.58,0.98,1.00,0.96,0.81,0.50,0.49,0.33,0.26,0.19,0.18,0.07,0.00,0.00,0.00"></audio>
-      <audio id="say-b" class="clip" src="assets/say/lune-fr.m4a" data-at="s4:+1.7" data-start="8.9" data-duration="0.54" data-track-index="13" data-volume="1"
-        data-peaks="0.26,0.32,0.74,0.94,1.00,0.96,0.87,0.74,0.63,0.43,0.52,0.47,0.19,0.06,0.00,0.00,0.00"></audio>
+      <audio id="say-b" class="clip" src="assets/say/lune-fr.m4a" data-at="s4:+1.7" data-start="8.9" data-duration="0.51" data-track-index="13" data-volume="1"
+        data-peaks="0.09,0.49,0.49,0.70,1.00,0.98,0.66,0.53,0.44,0.41,0.59,0.40,0.22,0.05,0.01"></audio>
       <audio id="sfx-ring" class="clip" src="assets/kit/sfx/pop.wav" data-at="s1:+0.6" data-start="0.6" data-duration="0.14" data-track-index="12" data-volume="0.7"></audio>
       <audio id="sfx-whoosh1" class="clip" src="assets/kit/sfx/whoosh.wav" data-at="s2:-0.1" data-start="2.5" data-duration="0.5" data-track-index="12" data-volume="0.8"></audio>
       <audio id="sfx-whoosh2" class="clip" src="assets/kit/sfx/whoosh.wav" data-at="s3:-0.15" data-start="4.75" data-duration="0.5" data-track-index="12" data-volume="0.8"></audio>
@@ -187,7 +187,7 @@
       const tl = gsap.timeline({ paused: true });
       const K = Kit(tl);
       const s1 = K.S("s1"), s2 = K.S("s2"), s3 = K.S("s3"), s4 = K.S("s4");
-      K.photo(".k-photo").webCard("s2-web", "earthrise-vi", { height: 104 });
+      K.photo(".k-photo").webCard("s2-web", "earthrise-nasa", { height: 104 });
 
       // camera: board point at the frame centre; each station is 1080 x 1920 at its left/top
       const at = id => { const e = document.getElementById(id); return { x: e.offsetLeft + 540, y: e.offsetTop + 960 }; };
@@ -201,7 +201,7 @@
 
       // s2: the card lands with the camera (no empty frame), pans to the phrase and marks it; the number counts up
       K.drop("#s2-web", s2 - 0.05, { h: 90 });
-      K.mark("s2-web", "William Anders chụp lại từ quỹ đạo Mặt Trăng", s2 + 0.9, { read: 1.2, lh: 64, lead: 0.8 });
+      K.mark("s2-web", "Taken aboard Apollo 8 by Bill Anders", s2 + 0.9, { read: 1.2, lh: 64, lead: 0.8 });
       K.slide("#s2-num", s2 + 0.6, { from: "left" }).count("#s2-count", s2 + 0.6, 1.1, 0, 384400);
       K.words("#s2-note", s2 + 0.8, { mode: "blur", stagger: 0.05 });
       tl.fromTo("#s2-line", { scaleX: 0 }, { scaleX: 1, duration: 1.1, ease: "power2.out" }, s2 + 0.6);  // drawn with the count

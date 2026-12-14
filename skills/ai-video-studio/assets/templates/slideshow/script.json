@@ -1,0 +1,12 @@
+{
+ "engine": "edge",
+ "language": "vi",
+ "voice": "vi-VN-HoaiMyNeural",
+ "gap": 0.3,
+ "lines": [
+  {"say": "Bốn hình ảnh, hai thế kỷ.", "speak": "Bốn hình ảnh, hai thế kỷ."},
+  {"say": "Trái Đất nhìn từ Mặt Trăng, rồi từ Apollo 17.", "speak": "Trái Đất nhìn từ Mặt Trăng, rồi từ A pô lô mười bảy."},
+  {"say": "Và hai bức tranh khắc gỗ của Hokusai.", "speak": "Và hai bức tranh khắc gỗ của Hô cư sai."},
+  {"say": "Ảnh thật, tranh thật, nguồn ghi rõ.", "speak": "Ảnh thật, tranh thật, nguồn ghi rõ."}
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "engine": "edge",
+ "language": "vi",
+ "voice": "vi-VN-HoaiMyNeural",
+ "gap": 0.3,
+ "lines": [
+  {"say": "Ngày 24/12/1968, con người lần đầu thấy Trái Đất mọc.", "speak": "Ngày hai mươi tư tháng mười hai năm một nghìn chín trăm sáu mươi tám, con người lần đầu thấy Trái Đất mọc."},
+  {"say": "Mặt Trăng cách chúng ta 384.400 km.", "speak": "Mặt Trăng cách chúng ta ba trăm tám mươi tư nghìn bốn trăm ki lô mét."},
+  {"say": "Bảy tháng sau, Apollo 11 hạ cánh.", "speak": "Bảy tháng sau, A pô lô mười một hạ cánh."},
+  {"say": "Tiếng Anh gọi là moon, tiếng Pháp là lune.", "speak": "Tiếng Anh gọi là moon, tiếng Pháp là lune."}
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "engine": "edge",
+ "language": "vi",
+ "voice": "vi-VN-HoaiMyNeural",
+ "gap": 0.3,
+ "lines": [
+  {"say": "Bức Sóng lớn ngoài khơi Kanagawa ra đời khoảng năm 1831.", "speak": "Bức Sóng lớn ngoài khơi Ka na ga oa ra đời khoảng năm một nghìn tám trăm ba mươi mốt."},
+  {"say": "Nhìn kỹ, núi Phú Sĩ chỉ là chấm nhỏ dưới con sóng.", "speak": "Nhìn kỹ, núi Phú Sĩ chỉ là chấm nhỏ dưới con sóng."},
+  {"say": "Nó thuộc bộ 36 cảnh núi Phú Sĩ của Hokusai.", "speak": "Nó thuộc bộ ba mươi sáu cảnh núi Phú Sĩ của Hô cư sai."}
+ ]
+}

@@ -1,0 +1,226 @@
+<!doctype html>
+<!--
+  short-9x16: a vertical short (TikTok, Reels, Shorts) of ai-video-studio, 1080x1920, 30 fps.
+  The camera travels over one paper board; each station is a scene clip with its own data-start. The four stations
+  are the four blocks this template ships: an archive scan with zoom and ring (#s1), a web quote card (#s2),
+  big letter typography (#s3), an A/B pronunciation card with waveforms (#s4). Delete or copy a station freely.
+  Rules: words stay in the band every platform leaves clear (y 288..1248, x 120..888 above y 840, x 120..780 below);
+  content fills that band from top to bottom; every frame shows a visual, so a station's elements land while the
+  camera arrives; the last station is a designed final frame held at least 2 s; never print a voice engine or model
+  name on screen (label a recording by its language or speaker, as Lingua Libre credits it).
+  Retime a station by editing its data-start and data-duration: the script reads them through K.S() and K.D().
+  A station ends 0.6 s after the next one starts, so it stays whole while the camera leaves it.
+  The board, the caption layer and the music carry data-kit-full: give them the root's data-duration too
+  (kit.js stops the build if one ends early). Sound effects and recordings have absolute times: move them with
+  their scene.
+  captions_hf.py writes between the CAPTIONS markers; brand colours and fonts are the variables on <html>.
+-->
+<html lang="vi" data-resolution="portrait" data-composition-variables='[
+  {"id":"paper","type":"color","label":"Ground","default":"#EFEDE6"},
+  {"id":"ink","type":"color","label":"Ink (text, shadows, caption box)","default":"#121212"},
+  {"id":"accent","type":"color","label":"Accent (rings, stamps, side B)","default":"#E5197F"},
+  {"id":"highlight","type":"color","label":"Highlighter and spoken word","default":"#FFE800"},
+  {"id":"accent3","type":"color","label":"Third colour (strips, big letter, side A)","default":"#1F6FEB"},
+  {"id":"fontDisplay","type":"string","label":"Display font family","default":"Be Vietnam Pro"},
+  {"id":"fontBody","type":"string","label":"Body font family","default":"Be Vietnam Pro"}
+]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="assets/kit/kit.js"></script>
+    <script src="assets/web/web.js"></script>
+    <style>
+      @font-face { font-family: "Be Vietnam Pro"; src: url("assets/fonts/BeVietnamPro-Medium.ttf"); font-weight: 500; }
+      @font-face { font-family: "Be Vietnam Pro"; src: url("assets/fonts/BeVietnamPro-ExtraBold.ttf"); font-weight: 800; }
+      /* IPA symbols (Be Vietnam Pro has no U+02D0 and friends): a Noto Sans subset, OFL */
+      @font-face { font-family: "Noto Sans IPA"; src: url("assets/fonts/NotoSans-IPA.ttf"); font-weight: 400; }
+      :root { --paper:#EFEDE6; --ink:#121212; --accent:#E5197F; --highlight:#FFE800; --accent3:#1F6FEB;
+        --fontDisplay:"Be Vietnam Pro"; --fontBody:"Be Vietnam Pro"; }
+      * { margin:0; padding:0; box-sizing:border-box; }
+      html, body { width:1080px; height:1920px; overflow:hidden; background:var(--paper); }
+      #root { position:relative; width:1080px; height:1920px; overflow:hidden; background:var(--paper); color:var(--ink);
+        font-family:var(--fontBody), sans-serif; font-weight:500; }
+      #world { position:absolute; inset:0; }
+      #shake { position:absolute; inset:0; }
+      #cam { position:absolute; left:0; top:0; width:2600px; height:6000px; }
+      .station { position:absolute; width:1080px; height:1920px; }
+      /* paper strips behind the stations, moving at 60 % of the camera (parallax) */
+      #strips { position:absolute; left:0; top:0; width:2600px; height:6000px; }
+      .strip { position:absolute; height:180px; opacity:.9; mix-blend-mode:multiply; }
+      .tag { position:absolute; display:inline-block; font-family:var(--fontDisplay), sans-serif; font-weight:800; font-size:38px;
+        line-height:1; padding:12px 18px 14px; background:var(--ink); color:var(--paper); white-space:nowrap; }
+      .head { position:absolute; left:120px; width:768px; font-family:var(--fontDisplay), sans-serif; font-weight:800;
+        font-size:84px; line-height:1.04; letter-spacing:-.025em; }
+      .head em { font-style:normal; background:linear-gradient(transparent 58%, var(--highlight) 58%, var(--highlight) 92%, transparent 92%); }
+      .note { position:absolute; left:120px; width:660px; font-size:36px; line-height:1.25; }
+      .stamp { position:absolute; width:250px; height:250px; border:10px solid var(--accent); border-radius:50%; color:var(--accent);
+        display:flex; align-items:center; justify-content:center; text-align:center; font-family:var(--fontDisplay), sans-serif;
+        font-weight:800; font-size:40px; line-height:1.1; background:var(--paper); box-shadow:8px 10px 0 var(--ink); }
+      .num { position:absolute; left:120px; font-family:var(--fontDisplay), sans-serif; font-weight:800; font-size:136px;
+        line-height:1; letter-spacing:-.04em; white-space:nowrap; }
+      .num small { font-size:64px; letter-spacing:-.02em; margin-left:12px; }
+      /* big letter typography: one glyph or number as the hero, cut out of paper so it reads over a photo */
+      .big { position:absolute; font-family:var(--fontDisplay), sans-serif; font-weight:800; line-height:.8; letter-spacing:-.04em;
+        color:var(--accent3); white-space:nowrap; -webkit-text-stroke:14px var(--paper); paint-order:stroke fill;
+        filter:drop-shadow(10px 12px 0 var(--ink)); }
+      /* A/B pronunciation card: two words side by side, IPA, the waveform of the real recording, its language */
+      .ab { position:absolute; width:318px; background:#fff; box-shadow:12px 14px 0 var(--ink); padding:24px 22px 22px; }
+      .ab .lang { display:inline-block; font-family:var(--fontDisplay), sans-serif; font-weight:800; font-size:30px; line-height:1;
+        padding:8px 12px 10px; color:#fff; background:var(--side); }
+      .ab .word { font-family:var(--fontDisplay), sans-serif; font-weight:800; font-size:92px; line-height:1.05; letter-spacing:-.03em;
+        margin-top:18px; white-space:nowrap; }
+      .ab .ipa { font-size:46px; line-height:1.2; color:var(--side); font-family:"Noto Sans IPA", sans-serif; }
+      .ab .wave { display:flex; align-items:center; gap:6px; height:150px; margin-top:12px; }
+      .ab .wave i { display:block; flex:1; height:100%; background:var(--side); transform:scaleY(.18); border-radius:3px; }
+      .ab .src { font-size:28px; line-height:1.2; color:#444; margin-top:10px; white-space:nowrap; }
+      /* distance line: two dots joined by a line drawn while the number counts */
+      .span { position:absolute; left:120px; width:660px; height:120px; }
+      .span .dot { position:absolute; top:0; width:44px; height:44px; border-radius:50%; background:var(--ink); }
+      .span .line { position:absolute; left:22px; top:17px; width:616px; height:10px; background:var(--accent); transform-origin:0 50%; }
+      .span b { position:absolute; top:62px; font-family:var(--fontDisplay), sans-serif; font-weight:800; font-size:38px; white-space:nowrap; }
+      #grain { position:absolute; inset:0; pointer-events:none; opacity:.16; mix-blend-mode:multiply;
+        background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>"); }
+      /* captions: one group at a time, bottom edge above y 1248, inside x 120..780 */
+      #caps { position:absolute; inset:0; pointer-events:none; }
+      .cap { position:absolute; left:120px; width:660px; top:1132px; text-align:center; opacity:0; }
+      .cap .box { display:inline-block; background:var(--ink); color:var(--paper); font-family:var(--fontDisplay), sans-serif;
+        font-weight:800; font-size:60px; line-height:1.1; padding:8px 20px 14px; letter-spacing:-.01em; white-space:nowrap; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="10" data-width="1080" data-height="1920" data-fps="30" data-motion-blur="on" data-motion-blur-events="on">
+      <div id="world" class="clip" data-kit-full data-start="0" data-duration="10" data-track-index="0" data-track-kind="graphics" data-layout-allow-overflow data-layout-allow-overlap>
+        <div id="shake">
+          <div id="cam">
+            <div id="strips" data-depth="0.6" data-layout-ignore>
+              <i class="strip" style="left:-200px;top:1380px;width:1500px;background:var(--accent3);rotate:-7deg"></i>
+              <i class="strip" style="left:900px;top:2300px;width:1500px;background:var(--highlight);rotate:9deg"></i>
+              <i class="strip" style="left:-300px;top:3500px;width:1700px;background:var(--accent);rotate:-4deg"></i>
+              <i class="strip" style="left:1000px;top:4700px;width:1500px;background:var(--accent3);rotate:6deg"></i>
+            </div>
+
+            <!-- s1: archive scan, on screen from frame 0 (the thumbnail); ring, then the camera pushes into it -->
+            <section id="s1" class="clip station" data-start="0" data-duration="3.2" data-track-index="1" style="left:0;top:0">
+              <div id="s1-tag" class="tag" style="left:132px;top:304px;rotate:-2deg">24/12/1968</div>
+              <h1 id="s1-head" class="head" style="top:376px">Lần đầu con người thấy <em>Trái Đất mọc</em></h1>
+              <figure id="s1-photo" class="k-photo" style="left:126px;top:596px;rotate:1.2deg">
+                <div class="k-frame" style="width:740px;height:470px">
+                  <div class="k-layer" data-iw="1200" data-ih="1200" data-fy="0.7"><img src="assets/media/earthrise.jpg" alt="" /></div>
+                </div>
+                <div class="k-cred">Earthrise, NASA, public domain</div>
+              </figure>
+            </section>
+
+            <!-- s2: web quote card: zooms until a line reads at phone size, pans along the phrase as it is highlighted -->
+            <section id="s2" class="clip station" data-start="2.6" data-duration="2.9" data-track-index="2" style="left:1300px;top:1300px">
+              <div id="s2-tag" class="tag" style="left:124px;top:304px;background:var(--accent3);color:#fff">Wikipedia tiếng Việt</div>
+              <div id="s2-web" style="position:absolute;left:124px;top:388px;width:768px;rotate:-1deg"></div>
+              <div id="s2-num" class="num" style="top:660px"><span id="s2-count">0</span><small>km</small></div>
+              <div id="s2-note" class="note" style="top:830px">khoảng cách trung bình</div>
+              <div id="s2-span" class="span" style="top:940px">
+                <i id="s2-line" class="line"></i><i class="dot" style="left:0"></i><i id="s2-dot2" class="dot" style="left:616px;background:var(--accent)"></i>
+                <b style="left:0">Trái Đất</b><b style="right:0">Mặt Trăng</b>
+              </div>
+            </section>
+
+            <!-- s3: big letter typography over a real photo -->
+            <section id="s3" class="clip station" data-start="4.9" data-duration="2.9" data-track-index="1" style="left:200px;top:2600px">
+              <div id="s3-tag" class="tag" style="left:132px;top:304px;rotate:-2deg">20/7/1969</div>
+              <div id="s3-word" class="tag" style="left:132px;top:372px;font-size:64px;background:var(--accent);rotate:-2deg">Apollo</div>
+              <figure id="s3-photo" class="k-photo" style="left:450px;top:470px;rotate:2deg">
+                <div class="k-frame" style="width:420px;height:600px">
+                  <div class="k-layer" data-iw="1200" data-ih="1208" data-fx="0.55" data-fy="0"><img src="assets/media/aldrin.jpg" alt="" /></div>
+                </div>
+                <div class="k-cred">Buzz Aldrin, NASA</div>
+              </figure>
+              <div id="s3-big" class="big" style="left:120px;top:480px;font-size:600px">11</div>
+            </section>
+
+            <!-- s4: A/B pronunciation card, the designed final frame -->
+            <section id="s4" class="clip station" data-start="7.2" data-duration="2.8" data-track-index="2" style="left:1300px;top:3900px">
+              <h2 id="s4-head" class="head" style="top:304px;font-size:76px">Cùng Mặt Trăng, <em>hai cách đọc</em></h2>
+              <div id="s4-a" class="ab" style="left:124px;top:520px;rotate:-1.5deg;--side:var(--accent3)">
+                <span class="lang">TIẾNG ANH</span>
+                <div class="word">Moon</div>
+                <div class="ipa">/muːn/</div>
+                <div id="s4-a-wave" class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="src">Lingua Libre<br>Grendelkhan</div>
+              </div>
+              <div id="s4-b" class="ab" style="left:456px;top:560px;rotate:1.5deg;--side:var(--accent)">
+                <span class="lang">TIẾNG PHÁP</span>
+                <div class="word">Lune</div>
+                <div class="ipa">/lyn/</div>
+                <div id="s4-b-wave" class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="src">Lingua Libre<br>LuneMarine</div>
+              </div>
+            </section>
+          </div>
+        </div>
+        <div id="grain"></div>
+      </div>
+
+      <div id="caps" class="clip" data-kit-full data-start="0" data-duration="10" data-track-index="3" data-track-kind="captions" data-layout-allow-overlap>
+<!--CAPTIONS-->
+<!--/CAPTIONS-->
+      </div>
+
+      <!-- audio slots: voice from make_voice.py, music bed (replace the file, keep the id), the two A/B recordings
+           (data-peaks = loudness per 1/30 s, drives the waveform), one lane of sound effects -->
+      <audio id="voice" class="clip" src="work/voice.wav" data-start="0" data-track-index="10" data-volume="1"></audio>
+      <audio id="music" class="clip" data-kit-full src="assets/kit/music/bed.m4a" data-start="0" data-duration="10" data-track-index="11" data-volume="0.3" data-fade-in="0.5" data-fade-out="1.2"></audio>
+      <audio id="say-a" class="clip" src="assets/say/moon-en.m4a" data-start="8.0" data-duration="0.48" data-track-index="13" data-volume="1"
+        data-peaks="0.58,0.98,1.00,0.96,0.81,0.50,0.49,0.33,0.26,0.19,0.18,0.07,0.00,0.00,0.00"></audio>
+      <audio id="say-b" class="clip" src="assets/say/lune-fr.m4a" data-start="8.9" data-duration="0.54" data-track-index="13" data-volume="1"
+        data-peaks="0.26,0.32,0.74,0.94,1.00,0.96,0.87,0.74,0.63,0.43,0.52,0.47,0.19,0.06,0.00,0.00,0.00"></audio>
+      <audio id="sfx-ring" class="clip" src="assets/kit/sfx/pop.wav" data-start="0.6" data-duration="0.14" data-track-index="12" data-volume="0.7"></audio>
+      <audio id="sfx-whoosh1" class="clip" src="assets/kit/sfx/whoosh.wav" data-start="2.5" data-duration="0.5" data-track-index="12" data-volume="0.8"></audio>
+      <audio id="sfx-whoosh2" class="clip" src="assets/kit/sfx/whoosh.wav" data-start="4.75" data-duration="0.5" data-track-index="12" data-volume="0.8"></audio>
+      <audio id="sfx-stamp" class="clip" src="assets/kit/sfx/stamp.wav" data-start="5.25" data-duration="0.3" data-track-index="12" data-volume="0.9"></audio>
+      <audio id="sfx-whoosh3" class="clip" src="assets/kit/sfx/whoosh.wav" data-start="7.1" data-duration="0.5" data-track-index="12" data-volume="0.8"></audio>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const K = Kit(tl);
+      const s1 = K.S("s1"), s2 = K.S("s2"), s3 = K.S("s3"), s4 = K.S("s4");
+      K.photo(".k-photo").webCard("s2-web", "earthrise-vi", { height: 104 });
+
+      // camera: board point at the frame centre; each station is 1080 x 1920 at its left/top
+      const at = id => { const e = document.getElementById(id); return { x: e.offsetLeft + 540, y: e.offsetTop + 960 }; };
+      K.cam("#cam", 0, 0, { ...at("s1"), s: 0.97 });
+      K.cam("#cam", 0, s2 - 0.05, { ...at("s1"), s: 1 }, { ease: "power1.out" });  // slow settle, so frame 0 already moves
+      ["s2", "s3", "s4"].forEach(id => K.cam("#cam", K.S(id) - 0.05, 0.6, at(id)));
+
+      // s1: ring on the scan, then the camera pushes into the ringed detail
+      K.ring("#s1-photo", { x: 680, y: 616, rx: 105, ry: 92 }, s1 + 0.6);
+      K.focus("#s1-photo", [560, 500, 240, 230], s1 + 1.2, 1.3, { fill: 0.55 });
+
+      // s2: the card lands with the camera (no empty frame), pans to the phrase and marks it; the number counts up
+      K.drop("#s2-web", s2 - 0.05, { h: 90 });
+      K.mark("s2-web", "William Anders chụp lại từ quỹ đạo Mặt Trăng", s2 + 0.9, { read: 1.2, lh: 64, lead: 0.8 });
+      K.slide("#s2-num", s2 + 0.6, { from: "left" }).count("#s2-count", s2 + 0.6, 1.1, 0, 384400);
+      K.words("#s2-note", s2 + 0.8, { mode: "blur", stagger: 0.05 });
+      tl.fromTo("#s2-line", { scaleX: 0 }, { scaleX: 1, duration: 1.1, ease: "power2.out" }, s2 + 0.6);  // drawn with the count
+      K.pop("#s2-dot2", s2 + 1.6);
+
+      // s3: the big number stamps down over the photo, the frame shakes
+      K.pop("#s3-photo", s3 - 0.05);
+      K.stamp("#s3-big", s3 + 0.15, { rot: 0, shake: "#shake" });
+      K.slide("#s3-word", s3 + 0.5, { from: "left", dist: 160 });
+      K.push("#s3-photo", s3, K.D("s3"), { from: { s: 1.0 }, to: { s: 1.12, y: 20 } });
+
+      // s4: both cards land with the camera; each waveform moves only while its recording plays
+      K.drop(["#s4-a", "#s4-b"], s4 - 0.05, { h: 90, stagger: 0.12 });
+      ["a", "b"].forEach(k => {
+        const clip = document.getElementById("say-" + k);
+        K.wave(`#s4-${k}-wave`, +clip.dataset.start, +clip.dataset.duration, { peaks: clip.dataset.peaks });
+      });
+
+/*CAPTION_TL*/
+/*/CAPTION_TL*/
+      K.capPop();
+      window.__timelines["main"] = K.done();
+    </script>
+  </body>
+</html>

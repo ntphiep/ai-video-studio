@@ -1,0 +1,116 @@
+<!doctype html>
+<!--
+  slideshow: photos with Ken Burns motion, a title chip per photo and burned-in captions, ai-video-studio.
+  Any ratio: change data-width and data-height on #root (and the viewport meta), nothing else; the layout is in
+  % and vmin, and a portrait canvas moves the captions up into the band TikTok, Reels and Shorts leave clear.
+  One clip per photo (#p1..#p4) with its own data-start; a photo overlaps the next by 0.3 s for the transition.
+  Add a photo: copy one <section>, give it the next id and data-start, add one line to SLIDES in the script.
+  The board, the caption layer and the music carry data-kit-full: give them the root's data-duration too
+  (kit.js stops the build if one ends early). Sound effects and recordings have absolute times: move them with
+  their scene.
+  captions_hf.py writes between the CAPTIONS markers; brand colours and fonts are the variables on <html>.
+-->
+<html lang="vi" data-composition-variables='[
+  {"id":"paper","type":"color","label":"Ground","default":"#EFEDE6"},
+  {"id":"ink","type":"color","label":"Ink (chips, caption box)","default":"#121212"},
+  {"id":"accent","type":"color","label":"Accent (chip year)","default":"#E5197F"},
+  {"id":"highlight","type":"color","label":"Spoken word","default":"#FFE800"},
+  {"id":"fontDisplay","type":"string","label":"Display font family","default":"Be Vietnam Pro"},
+  {"id":"fontBody","type":"string","label":"Body font family","default":"Be Vietnam Pro"}
+]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="assets/kit/kit.js"></script>
+    <style>
+      @font-face { font-family: "Be Vietnam Pro"; src: url("assets/fonts/BeVietnamPro-Medium.ttf"); font-weight: 500; }
+      @font-face { font-family: "Be Vietnam Pro"; src: url("assets/fonts/BeVietnamPro-ExtraBold.ttf"); font-weight: 800; }
+      :root { --paper:#EFEDE6; --ink:#121212; --accent:#E5197F; --highlight:#FFE800;
+        --fontDisplay:"Be Vietnam Pro"; --fontBody:"Be Vietnam Pro"; }
+      * { margin:0; padding:0; box-sizing:border-box; }
+      html, body { width:100%; height:100%; overflow:hidden; background:var(--ink); }
+      #root { position:relative; width:100%; height:100%; overflow:hidden; background:var(--ink); color:var(--ink);
+        font-family:var(--fontBody), sans-serif; font-weight:500; }
+      .slide { position:absolute; inset:0; }
+      .in { position:absolute; inset:0; background:var(--ink); }
+      .in > .k-frame { position:absolute; inset:0; width:100%; height:100%; background:var(--ink); }
+      .chip { position:absolute; left:10%; top:10%; max-width:62%; background:var(--paper); padding:1.4vmin 2.2vmin 1.6vmin;
+        box-shadow:1vmin 1.2vmin 0 var(--ink); rotate:-1.5deg; }
+      .chip b { display:block; font-family:var(--fontDisplay), sans-serif; font-weight:800; font-size:5.2vmin; line-height:1.05;
+        letter-spacing:-.02em; }
+      .chip b span { color:var(--accent); }
+      .chip small { display:block; margin-top:.8vmin; font-size:2.7vmin; line-height:1.2; color:#444; }
+      #caps { position:absolute; inset:0; pointer-events:none; }
+      .cap { position:absolute; left:0; width:100%; bottom:10%; text-align:center; opacity:0; }
+      .cap .box { display:inline-block; background:var(--ink); color:var(--paper); font-family:var(--fontDisplay), sans-serif;
+        font-weight:800; font-size:5vmin; line-height:1.1; padding:.8vmin 2vmin 1.3vmin; white-space:nowrap; }
+      /* portrait: chip and captions inside the band the platform UI leaves clear (y 288..1248, x 120..780 low) */
+      @media (max-aspect-ratio: 1/1) {
+        .chip { left:12%; top:16%; max-width:66%; }
+        .cap { bottom:auto; top:59%; left:11%; width:61%; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="9.5" data-width="1920" data-height="1080" data-fps="30" data-motion-blur="on">
+      <section id="p1" class="clip slide" data-start="0" data-duration="2.6" data-track-index="0" data-layout-allow-overflow>
+        <div id="p1-in" class="in">
+          <div class="k-frame"><div class="k-layer" data-iw="1600" data-ih="1600" data-fy="0.62"><img src="assets/media/earthrise.jpg" alt="" /></div></div>
+          <div id="p1-chip" class="chip"><b>Trái Đất mọc, <span>1968</span></b><small>William Anders, Apollo 8, NASA, public domain</small></div>
+        </div>
+      </section>
+      <section id="p2" class="clip slide" data-start="2.3" data-duration="2.7" data-track-index="1" data-layout-allow-overflow>
+        <div id="p2-in" class="in">
+          <div class="k-frame"><div class="k-layer" data-iw="1600" data-ih="1600"><img src="assets/media/blue-marble.jpg" alt="" /></div></div>
+          <div id="p2-chip" class="chip"><b>Viên bi xanh, <span>1972</span></b><small>Apollo 17, NASA, public domain</small></div>
+        </div>
+      </section>
+      <section id="p3" class="clip slide" data-start="4.7" data-duration="2.7" data-track-index="0" data-layout-allow-overflow>
+        <div id="p3-in" class="in">
+          <div class="k-frame"><div class="k-layer" data-iw="1600" data-ih="1076" data-fx="0.3"><img src="assets/media/great-wave.jpg" alt="" /></div></div>
+          <div id="p3-chip" class="chip"><b>Sóng lớn, khoảng <span>1831</span></b><small>Hokusai, public domain</small></div>
+        </div>
+      </section>
+      <section id="p4" class="clip slide" data-start="7.1" data-duration="2.4" data-track-index="1" data-layout-allow-overflow>
+        <div id="p4-in" class="in">
+          <div class="k-frame"><div class="k-layer" data-iw="1600" data-ih="1068" data-fx="0.75"><img src="assets/media/red-fuji.jpg" alt="" /></div></div>
+          <div id="p4-chip" class="chip"><b>Gió nam, trời quang</b><small>Hokusai, public domain</small></div>
+        </div>
+      </section>
+
+      <div id="caps" class="clip" data-kit-full data-start="0" data-duration="9.5" data-track-index="3" data-track-kind="captions" data-layout-allow-overlap>
+<!--CAPTIONS-->
+<!--/CAPTIONS-->
+      </div>
+
+      <!-- audio slots: voice from make_voice.py, music bed (replace the file, keep the id), one lane of sound effects -->
+      <audio id="voice" class="clip" src="work/voice.wav" data-start="0" data-track-index="10" data-volume="1"></audio>
+      <audio id="music" class="clip" data-kit-full src="assets/kit/music/bed.m4a" data-start="0" data-duration="9.5" data-track-index="11" data-volume="0.35" data-fade-in="0.5" data-fade-out="1.2"></audio>
+      <audio id="sfx-t1" class="clip" src="assets/kit/sfx/whoosh.wav" data-start="2.2" data-duration="0.5" data-track-index="12" data-volume="0.7"></audio>
+      <audio id="sfx-t2" class="clip" src="assets/kit/sfx/whoosh.wav" data-start="4.65" data-duration="0.5" data-track-index="12" data-volume="0.5"></audio>
+      <audio id="sfx-t3" class="clip" src="assets/kit/sfx/whoosh.wav" data-start="7.0" data-duration="0.5" data-track-index="12" data-volume="0.7"></audio>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const K = Kit(tl);
+      // one line per photo: its id and how it enters (first photo: none, it is the thumbnail)
+      const SLIDES = [["p1", null], ["p2", "whip-left"], ["p3", "iris"], ["p4", "whip-up"]];
+      K.photo(".slide");
+      SLIDES.forEach(([id, how], i) => {
+        const t = K.S(id), prev = i ? SLIDES[i - 1][0] : null;
+        K.kenBurns(`#${id}-in`, t, K.D(id), i, { amount: 0.12 });
+        if (how === "whip-left") K.whip(`#${prev}-in`, `#${id}-in`, t - 0.1, { dir: "left" });
+        if (how === "whip-up") K.whip(`#${prev}-in`, `#${id}-in`, t - 0.1, { dir: "up" });
+        if (how === "iris") K.iris(`#${id}-in`, t, { d: 0.5 });
+        if (i) K.slide(`#${id}-chip`, t + 0.25, { from: "left", dist: 120 });
+      });
+
+/*CAPTION_TL*/
+/*/CAPTION_TL*/
+      K.capPop();
+      window.__timelines["main"] = K.done();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,2 @@
+// phrase boxes of the web screenshots (CSS px of each paragraph), written by grab_web.py from web.json
+window.WEB = {"earthrise-vi": {"url": "https://vi.wikipedia.org/wiki/Tr%C3%A1i_%C4%90%E1%BA%A5t_m%E1%BB%8Dc", "w": 680, "h": 102.375, "marks": {"William Anders chụp lại từ quỹ đạo Mặt Trăng": [[163.97, 29.59, 322.88, 17]], "24 tháng 12 năm 1968": [[560.67, 29.59, 84.53, 17], [0, 55.19, 71.17, 17]]}}};

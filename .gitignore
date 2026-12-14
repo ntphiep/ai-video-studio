@@ -23,3 +23,11 @@ node_modules/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Template samples: renders and sample project folders stay local, contact sheets are committed
+examples/build/
+examples/*.mp4
+
+# Media the kit and the templates ship (exceptions to the rules above)
+!skills/ai-video-studio/assets/kit/sfx/*.wav
+!skills/ai-video-studio/assets/templates/*/assets/web/*.png

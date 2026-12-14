@@ -114,7 +114,7 @@ TTS = "gemini-3.8-flash-tts"
 # (c) [changelog] https://ai.google.dev/gemini-api/docs/changelog, đọc
 #     08/09/2026, mục ngày 03/09/2026: "Lyria 3.5 vào public preview: sinh
 #     trọn bài hát, giọng hát tự nhiên hơn, kiểm soát cấu trúc và thời lượng
-#     tốt hơn". Xem references/api-guide.md mục 5 và mục Tự soát nguồn.
+#     tốt hơn".
 MUSIC = {
     "latest": "lyria-3.5",
     "clip": "lyria-3-clip-preview",

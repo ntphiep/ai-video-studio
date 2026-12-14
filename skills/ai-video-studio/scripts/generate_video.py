@@ -11,7 +11,7 @@ Schema: {"instances":[{"prompt":"..."}],"parameters":{"aspectRatio":"..."}}
 Luồng: tạo operation (trả "name") -> poll GET /v1beta/<name> cho tới done.
 
 Endpoint cho Omni (đọc doc chính thức 08/09/2026, xem
-references/api-guide.md mục 2): POST /v1beta/interactions, KHÔNG còn dùng
+references/type-ai-footage.md mục 6): POST /v1beta/interactions, KHÔNG còn dùng
 :generateContent làm đường chủ động nữa vì generateContent không có
 response_format nên không có cách chính thức đặt aspect_ratio/resolution.
 """
@@ -96,8 +96,8 @@ def build_reference_images(paths):
 def validate_veo_constraints(model, duration, resolution, reference_images):
     """Kiểm tra ràng buộc Veo TRƯỚC khi gọi API, tránh chờ lỗi 400 mới biết.
 
-    Nguồn: references/api-guide.md mục 1, bảng RÀNG BUỘC (đọc doc chính thức
-    08/09/2026).
+    Nguồn: doc Veo chính thức đọc 08/09/2026, tóm tắt ở references/type-ai-footage.md
+    mục 3 và mục 4.
     - durationSeconds bắt buộc là 8 khi dùng resolution 1080p/4k hoặc dùng
       referenceImages.
     - "4k" không dùng được trên Veo 3.1 Lite.
@@ -139,8 +139,8 @@ def create_operation(model, prompt, aspect, key, duration=None, resolution=None,
     """Tạo operation/interaction tạo video.
 
     - Veo (veo-3.1-*) dùng :predictLongRunning (đã verify: không phải generateVideos).
-    - Gemini Omni dùng POST /v1beta/interactions (xem references/api-guide.md
-      mục 2). KHÔNG còn dùng :generateContent làm đường chủ động, vì
+    - Gemini Omni dùng POST /v1beta/interactions (xem references/type-ai-footage.md
+      mục 6). KHÔNG còn dùng :generateContent làm đường chủ động, vì
       generateContent không có response_format nên trước đây phải nhét tỉ lệ
       khung hình vào giữa câu prompt, đó là lỗi đã sửa ở bản này.
     """
@@ -150,7 +150,7 @@ def create_operation(model, prompt, aspect, key, duration=None, resolution=None,
         # Omni không có field thời lượng riêng trong tài liệu đọc được.
         # Cách ĐÃ VERIFY để đặt thời lượng vẫn là viết thẳng vào input.
         # Bằng chứng: câu "Create one 8-second video ..." cho ra file đo được
-        # đúng 8.000000 giây (ffprobe). Xem references/format-and-export.md mục 4.
+        # đúng 8.000000 giây (ffprobe).
         if duration:
             text = f"Create one {duration}-second video. {prompt}"
         else:
@@ -305,8 +305,7 @@ def _retry_delay(body):
 def handle_error(status, body):
     """Phân loại HTTP status. Trả 'ok' | 'retry' | 'stop'.
 
-    Bảng lỗi đầy đủ nằm ở references/api-guide.md mục 8, KHÔNG phải SKILL.md.
-    Quy tắc 429 theo đúng tài liệu đó: có retryDelay thì chờ rồi gọi lại,
+    Quy tắc 429 theo doc Gemini API: có retryDelay thì chờ rồi gọi lại,
     không có thì mới dừng hẳn.
     """
     if 200 <= status < 300:
@@ -351,7 +350,7 @@ def main():
                     choices=["360p", "720p", "1080p", "4k"],
                     help="Độ phân giải. Mặc định API là 720p nếu bỏ trống. "
                          "'360p' CHỈ có ở Omni và là mức nháp rẻ nhất, đúng theo "
-                         "luật nháp ở flow-core.md mục 10. Veo không có 360p. "
+                         "luật nháp ở type-ai-footage.md mục 5. Veo không có 360p. "
                          "'4k' không dùng được với --model lite (Veo 3.1 Lite).")
     ap.add_argument("--reference-images", default=None,
                     help="Chỉ áp dụng cho Veo. Đường dẫn ảnh local, cách nhau "

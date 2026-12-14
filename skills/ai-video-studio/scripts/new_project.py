@@ -14,7 +14,8 @@ Copies the template into <project dir> (which must be missing or empty), then ad
   work/                   make_voice.py writes voice.wav and voice.json here
 A file the template already holds is never overwritten.
 """
-import argparse, datetime, json, shutil, sys, tempfile
+import argparse, datetime, io, json, shutil, sys, tempfile
+from contextlib import redirect_stderr
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows pipes default to cp1252
@@ -79,6 +80,9 @@ def create(template, dest, title=None, engine="edge", voice=None, lang="vi", roo
         if not (dest / rel).exists():
             (dest / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, dest / rel)
+    if (dest / "kich-ban.json").exists() and not (dest / "script.json").exists():
+        print(f"note: template {template} ships kich-ban.json, the file name of older projects; make_voice.py and "
+              "captions_hf.py read script.json, so move its lines into the starter script.json", file=sys.stderr)
     if not (dest / "script.json").exists():
         (dest / "script.json").write_text(json.dumps(starter_script(engine, voice, lang), ensure_ascii=False, indent=1)
                                           + "\n", encoding="utf-8")
@@ -116,6 +120,12 @@ def selftest():
         assert (m["title"], m["template"], m["width"], m["height"]) == ("Demo", "short-9x16", 1080, 1920), m
 
         create("slideshow", t / "p2", engine="gemini", root=root, skill=skill)
+        (root / "explainer-16x9").mkdir()
+        (root / "explainer-16x9" / "kich-ban.json").write_text('{"scenes": []}', encoding="utf-8")
+        err = io.StringIO()
+        with redirect_stderr(err):
+            create("explainer-16x9", t / "p5", root=root, skill=skill)
+        assert "kich-ban.json" in err.getvalue() and (t / "p5" / "script.json").exists(), err.getvalue()
         assert json.loads((t / "p2" / "script.json").read_text(encoding="utf-8")) == {"lines": []}  # template wins
         g = starter_script("gemini", None, "vi")
         assert g["voice"] == "Iapetus" and g["model"] == tts_model() and "gap" not in g, g

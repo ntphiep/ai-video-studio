@@ -236,10 +236,20 @@ def per_line(d, s, m, lang):
     return a, lines, transcribe(m, a, lang), sum(scores) / max(len(scores), 1)
 
 
+def read_script(d):
+    """<d>/script.json; when only kich-ban.json (the name of older projects) exists, say so instead of a bare error."""
+    f = Path(d) / "script.json"
+    if not f.exists():
+        old = Path(d) / "kich-ban.json"
+        sys.exit(f"no {f}" + (f"; found {old.name}, the file name of older projects: rename it to script.json and "
+                               f"check it has the \"lines\" list described in make_voice.py --help" if old.exists() else ""))
+    return json.loads(f.read_text(encoding="utf-8"))
+
+
 def main(d, takes, wmodel):
     np, sf = np_sf()
     d = Path(d)
-    s = json.loads((d / "script.json").read_text(encoding="utf-8"))
+    s = read_script(d)
     (d / "work" / "takes").mkdir(parents=True, exist_ok=True)
     lang = s.get("language", "vi")
     engine = s.get("engine", "gemini")
@@ -294,6 +304,16 @@ def selftest():
     assert p.endswith("Một hai.\nBa bốn.") and len(k1) == 12
     selftest_gemini_call()
     selftest_per_line()
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        (Path(t) / "kich-ban.json").write_text("{}", encoding="utf-8")
+        try:
+            read_script(t)
+            raise AssertionError("read_script did not stop")
+        except SystemExit as e:
+            assert "kich-ban.json" in str(e) and "rename it to script.json" in str(e), e
+        (Path(t) / "script.json").write_text('{"lines": []}', encoding="utf-8")
+        assert read_script(t) == {"lines": []}
     print("make_voice selftest ok")
 
 

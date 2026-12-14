@@ -14,10 +14,14 @@ Copies the template into <project dir> (which must be missing or empty), then ad
                           script.json (gemini also gets the model of config.py TTS and the default style of the language)
   meta.json               {"title", "template", "width", "height", "created", "plugin"}
   work/                   make_voice.py writes voice.wav and voice.json here
+  assets/vendor/gsap.min.js  GSAP, so a render works offline: index.html then loads it instead of the CDN copy.
+                          GSAP is under its own "no charge" license (https://gsap.com/standard-license), not the
+                          plugin's MIT, so the repo does not ship it: the first run downloads it from jsDelivr into
+                          ~/.ai-video-studio/vendor/ and later runs copy it from there; offline, the CDN line stays.
 Any other file the template already holds is never overwritten. The run prints the voice engine in use and the
 commands to run next with the venv Python of setup.py.
 """
-import argparse, datetime, io, json, os, shutil, sys, tempfile
+import argparse, datetime, io, json, os, re, shutil, sys, tempfile, urllib.request
 from contextlib import redirect_stderr
 from pathlib import Path
 
@@ -27,6 +31,8 @@ TEMPLATES = SKILL / "assets" / "templates"
 SIZES = {"short-9x16": (1080, 1920), "explainer-16x9": (1920, 1080), "slideshow": (1920, 1080)}
 VOICES = {"edge": "vi-VN-HoaiMyNeural", "gemini": "Iapetus", "file": None}
 VENV_PY = Path.home() / ".ai-video-studio" / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+GSAP_CDN = re.compile(r"https://cdn\.jsdelivr\.net/npm/gsap@([\d.]+)/dist/gsap\.min\.js")
+VENDOR = Path.home() / ".ai-video-studio" / "vendor"
 SKIP = shutil.ignore_patterns("node_modules", "__pycache__", "renders", "work", "*.mp4", "*.wav", ".DS_Store")
 
 
@@ -101,7 +107,40 @@ def available(root=None):
     return sorted(p.name for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
 
 
-def create(template, dest, title=None, engine=None, voice=None, lang=None, root=None, skill=None):
+def fetch_url(url):
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "ai-video-studio"}), timeout=30).read()
+
+
+def vendor_gsap(dest, fetch=fetch_url, cache=None):
+    """Point index.html of dest at a local GSAP (the CDN version it names), downloading it once into the cache.
+    Returns the version made local, or None (no CDN line, or offline: the page keeps the CDN)."""
+    page_f = Path(dest) / "index.html"
+    page = page_f.read_text(encoding="utf-8") if page_f.exists() else ""
+    m = GSAP_CDN.search(page)
+    if not m:
+        return None
+    cache = Path(cache or VENDOR) / f"gsap-{m.group(1)}.min.js"
+    if not cache.exists():
+        try:
+            data = fetch(m.group(0))
+        except OSError as e:
+            print(f"note: GSAP not downloaded ({e}); index.html keeps the CDN, so render needs the network",
+                  file=sys.stderr)
+            return None
+        if b"GreenSock" not in data[:2000] and b"GSAP" not in data[:2000]:
+            print("note: the GSAP download does not look like GSAP; index.html keeps the CDN", file=sys.stderr)
+            return None
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.with_suffix(".part").write_bytes(data)
+        cache.with_suffix(".part").replace(cache)
+    out = Path(dest) / "assets" / "vendor" / "gsap.min.js"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(cache, out)
+    page_f.write_text(page.replace(m.group(0), "assets/vendor/gsap.min.js"), encoding="utf-8", newline="")
+    return m.group(1)
+
+
+def create(template, dest, title=None, engine=None, voice=None, lang=None, root=None, skill=None, gsap=True):
     """Copy one template into dest and add the starter files. engine, voice and lang override the template's
     script.json when given. Returns the list of paths written, relative to dest."""
     root, skill = root or TEMPLATES, skill or SKILL
@@ -135,6 +174,8 @@ def create(template, dest, title=None, engine=None, voice=None, lang=None, root=
             "created": datetime.date.today().isoformat(), "plugin": plugin_version()}
     (dest / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (dest / "work").mkdir(exist_ok=True)
+    if gsap:
+        vendor_gsap(dest)
     return sorted(str(p.relative_to(dest)) for p in dest.rglob("*") if p.is_file())
 
 
@@ -159,7 +200,7 @@ def selftest():
         (skill / "assets" / "kit" / "music" / "bed.m4a").write_bytes(b"m4a")
         (skill / "assets" / "kit" / ".DS_Store").write_bytes(b"junk")
 
-        files = create("short-9x16", t / "p1", title="Demo", root=root, skill=skill)
+        files = create("short-9x16", t / "p1", title="Demo", root=root, skill=skill, gsap=False)
         assert files == ["assets/fonts/A.ttf", "assets/kit/kit.css", "assets/kit/kit.js", "assets/kit/music/bed.m4a",
                          "assets/kit/sfx/pop.wav", "assets/logo.svg", "index.html", "meta.json", "script.json"], files
         assert (t / "p1" / "work").is_dir() and not (t / "p1" / "node_modules").exists()
@@ -173,19 +214,19 @@ def selftest():
         (root / "slideshow" / "script.json").write_text(json.dumps(
             {"engine": "edge", "language": "vi", "voice": "vi-VN-HoaiMyNeural", "gap": 0.3,
              "lines": [{"say": "A.", "scene": "p1"}]}), encoding="utf-8")
-        create("slideshow", t / "p2", engine="gemini", root=root, skill=skill)
+        create("slideshow", t / "p2", engine="gemini", root=root, skill=skill, gsap=False)
         (root / "explainer-16x9").mkdir()
         (root / "explainer-16x9" / "kich-ban.json").write_text('{"scenes": []}', encoding="utf-8")
         err = io.StringIO()
         with redirect_stderr(err):
-            create("explainer-16x9", t / "p5", root=root, skill=skill)
+            create("explainer-16x9", t / "p5", root=root, skill=skill, gsap=False)
         assert "kich-ban.json" in err.getvalue() and (t / "p5" / "script.json").exists(), err.getvalue()
         p2 = json.loads((t / "p2" / "script.json").read_text(encoding="utf-8"))  # the flag overrides the template
         assert p2 == {"engine": "gemini", "language": "vi", "voice": "Iapetus", "model": tts_model(),
                       "style": p2.get("style"), "gap": 0.3, "lines": [{"say": "A.", "scene": "p1"}]} and p2["style"], p2
-        create("slideshow", t / "p6", root=root, skill=skill)  # no flag: the template's script.json as it ships
+        create("slideshow", t / "p6", root=root, skill=skill, gsap=False)  # no flag: script.json as shipped
         assert json.loads((t / "p6" / "script.json").read_text(encoding="utf-8"))["engine"] == "edge"
-        create("slideshow", t / "p7", engine="gemini", voice="vi-vn-tutor-6", root=root, skill=skill)
+        create("slideshow", t / "p7", engine="gemini", voice="vi-vn-tutor-6", root=root, skill=skill, gsap=False)
         assert json.loads((t / "p7" / "script.json").read_text(encoding="utf-8"))["voice"] == "vi-vn-tutor-6"
         back = voice_settings(p2, "edge")
         assert back["voice"] == "vi-VN-HoaiMyNeural" and "model" not in back and "style" not in back, back
@@ -196,8 +237,8 @@ def selftest():
         assert g["voice"] == "Iapetus" and g["model"] == tts_model() and g["style"], g
         assert "voice" not in starter_script("file", None, "vi")
 
-        for bad in (lambda: create("short-9x16", t / "p1", root=root, skill=skill),     # not empty
-                    lambda: create("nope", t / "p3", root=root, skill=skill),           # unknown template
+        for bad in (lambda: create("short-9x16", t / "p1", root=root, skill=skill, gsap=False),     # not empty
+                    lambda: create("nope", t / "p3", root=root, skill=skill, gsap=False),           # unknown template
                     lambda: create("x", t / "p4", root=t / "missing", skill=skill)):    # no templates folder yet
             try:
                 bad()
@@ -205,6 +246,25 @@ def selftest():
             except SystemExit as e:
                 assert "not empty" in str(e) or "not found" in str(e), e
         assert not (t / "p3").exists()
+    with tempfile.TemporaryDirectory() as t:  # GSAP: downloaded once into the cache, then copied; offline keeps the CDN
+        t, got = Path(t), []
+        cdn = "https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"
+        for n in ("a", "b", "c"):
+            (t / n).mkdir()
+            (t / n / "index.html").write_text(f'<script src="{cdn}"></script>', encoding="utf-8")
+        fake = lambda url: got.append(url) or b"/*! GSAP 3.15.0 */ var gsap;"
+        assert vendor_gsap(t / "a", fake, t / "cache") == "3.15.0" and got == [cdn]
+        assert vendor_gsap(t / "b", fake, t / "cache") == "3.15.0" and len(got) == 1  # from the cache
+        assert (t / "b" / "index.html").read_text(encoding="utf-8") == '<script src="assets/vendor/gsap.min.js"></script>'
+        assert (t / "b" / "assets/vendor/gsap.min.js").read_bytes().startswith(b"/*! GSAP")
+
+        def offline(url):
+            raise OSError("no network")
+        err = io.StringIO()
+        with redirect_stderr(err):
+            assert vendor_gsap(t / "c", offline, t / "cache2") is None
+        assert cdn in (t / "c" / "index.html").read_text(encoding="utf-8") and "keeps the CDN" in err.getvalue()
+        assert vendor_gsap(t / "nothing", fake, t / "cache") is None
     print("new_project selftest ok")
 
 

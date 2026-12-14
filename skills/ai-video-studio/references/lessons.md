@@ -45,7 +45,7 @@ Mỗi dòng là 1 lời chê thật, chép nguyên văn kèm ngày, và luật r
 
 | Ngày | Lời nguyên văn | Luật | Kiểm tra |
 |---|---|---|---|
-| 14/12/2026 | "lúc đàu thì giọng miền bắc, nhưng từ chỗ "sài gòn" rồi về sau lại giọng miền nam hẳn??" | Ghi vùng miền trong profile giọng và nghe lại toàn bài, nhất là sau tên địa danh của vùng khác | Người dùng hoặc người nghe thật xác nhận 1 giọng từ đầu tới cuối |
+| 14/12/2026 | "lúc đàu thì giọng miền bắc, nhưng từ chỗ "sài gòn" rồi về sau lại giọng miền nam hẳn??" | Ghi vùng miền trong `style` (gửi qua `speech_metadata.style`), sinh từng câu, nghe lại toàn bài, nhất là sau tên địa danh của vùng khác | Người dùng hoặc người nghe thật xác nhận 1 giọng từ đầu tới cuối |
 | 15/12/2026 | Người dùng chốt giọng kênh "Gemini Iapetus, lọc từng câu" | Giọng mặc định Gemini Iapetus; câu nào Whisper nghe dưới 80% thì sinh lại câu đó | Dòng "listen to these lines" của `make_voice.py` rỗng |
 
 ## Mô tả, credit và tài liệu

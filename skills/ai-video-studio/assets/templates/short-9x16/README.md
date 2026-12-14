@@ -20,10 +20,13 @@ card (two words, IPA, the waveform of each real recording), which is also the fi
 
 ## How new_project.py uses it
 
-`new_project.py short-9x16 <dir>` copies this folder, adds the fonts and `assets/kit/`, keeps `script.json`. Then:
-edit `script.json`, `make_voice.py <dir>` (writes `work/voice.wav`, slot `#voice`), `captions_hf.py <dir>`, set the
-root and every `data-kit-full` clip to the voice length plus 0.3 s, retime the stations, `check`, `render`. Web cards come from
-`grab_web.py`. Audio slots: `#voice`, `#music`, `#say-a`/`#say-b` (`data-peaks` = loudness per 1/30 s), sfx lane 12.
+`new_project.py short-9x16 <dir>` copies this folder, adds the fonts and `assets/kit/`, keeps `script.json`
+(`--engine`, `--voice`, `--lang` override its voice settings). Then: edit `script.json` (each line that opens a
+station names it, `"scene": "s2"`), `make_voice.py <dir>` (writes `work/voice.wav`, slot `#voice`), `captions_hf.py
+<dir>`, which writes the captions and times the composition to the voice: every station starts with its line, the root
+and every `data-kit-full` clip last the voice plus 0.3 s, and every `data-at="s2:-0.1"` sound lands relative to its
+station. Then `hf.py <dir> check --json`, `hf.py <dir> render -o work/render.mp4`. Web cards come from `grab_web.py`
+and `web.json`. Audio slots: `#voice`, `#music`, `#say-a`/`#say-b` (`data-peaks` = loudness per 1/30 s), sfx lane 12.
 
 ## Placeholder media
 

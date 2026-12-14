@@ -4,10 +4,12 @@
   Any ratio: change data-width and data-height on #root (and the viewport meta), nothing else; the layout is in
   % and vmin, and a portrait canvas moves the captions up into the band TikTok, Reels and Shorts leave clear.
   One clip per photo (#p1..#p4) with its own data-start; a photo overlaps the next by 0.3 s for the transition.
-  Add a photo: copy one <section>, give it the next id and data-start, add one line to SLIDES in the script.
-  The board, the caption layer and the music carry data-kit-full: give them the root's data-duration too
-  (kit.js stops the build if one ends early). Sound effects and recordings have absolute times: move them with
-  their scene.
+  Add a photo: copy one <section>, give it the next id, name it in a line of script.json ("scene": "p5"), add one
+  line to SLIDES in the script.
+  Timing follows the voice: captions_hf.py starts each photo at the line of script.json that names it ("scene":
+  "p2"), keeps the overlap with the next photo that this file has, sets the root and every data-kit-full clip
+  (the caption layer, the music) to the voice length plus 0.3 s, and places every element with data-at="p2:-0.1"
+  (sound effects) relative to its photo. The script reads the times back through K.S() and K.D().
   captions_hf.py writes between the CAPTIONS markers; brand colours and fonts are the variables on <html>.
 -->
 <html lang="vi" data-composition-variables='[
@@ -87,9 +89,9 @@
       <!-- audio slots: voice from make_voice.py, music bed (replace the file, keep the id), one lane of sound effects -->
       <audio id="voice" class="clip" src="work/voice.wav" data-start="0" data-track-index="10" data-volume="1"></audio>
       <audio id="music" class="clip" data-kit-full src="assets/kit/music/bed.m4a" data-start="0" data-duration="9.5" data-track-index="11" data-volume="0.35" data-fade-in="0.5" data-fade-out="1.2"></audio>
-      <audio id="sfx-t1" class="clip" src="assets/kit/sfx/whoosh.wav" data-start="2.2" data-duration="0.5" data-track-index="12" data-volume="0.7"></audio>
-      <audio id="sfx-t2" class="clip" src="assets/kit/sfx/whoosh.wav" data-start="4.65" data-duration="0.5" data-track-index="12" data-volume="0.5"></audio>
-      <audio id="sfx-t3" class="clip" src="assets/kit/sfx/whoosh.wav" data-start="7.0" data-duration="0.5" data-track-index="12" data-volume="0.7"></audio>
+      <audio id="sfx-t1" class="clip" src="assets/kit/sfx/whoosh.wav" data-at="p2:-0.1" data-start="2.2" data-duration="0.5" data-track-index="12" data-volume="0.7"></audio>
+      <audio id="sfx-t2" class="clip" src="assets/kit/sfx/whoosh.wav" data-at="p3:-0.05" data-start="4.65" data-duration="0.5" data-track-index="12" data-volume="0.5"></audio>
+      <audio id="sfx-t3" class="clip" src="assets/kit/sfx/whoosh.wav" data-at="p4:-0.1" data-start="7.0" data-duration="0.5" data-track-index="12" data-volume="0.7"></audio>
     </div>
 
     <script>

@@ -20,14 +20,15 @@ TikTok, Reels and Shorts leave clear (y 288..1248, x 120..780 low).
 
 ## Add or retime a photo
 
-Copy one `<section class="clip slide">`, give it the next id and a `data-start` 0.3 s before the previous one ends,
-add `["p5", "whip-left"]` (or `"whip-up"`, `"iris"`) to `SLIDES` in the script, raise the `data-duration` of the root and of every `data-kit-full` clip.
+Copy one `<section class="clip slide">`, give it the next id, name it in the line of `script.json` that opens it
+(`"scene": "p5"`), add `["p5", "whip-left"]` (or `"whip-up"`, `"iris"`) to `SLIDES` in the script. `captions_hf.py`
+then times every photo to its line, keeps the 0.3 s overlap and sets the root and every `data-kit-full` clip.
 
 ## How new_project.py uses it
 
 `new_project.py slideshow <dir>` copies this folder, adds the fonts and `assets/kit/`, keeps `script.json`.
-Then `make_voice.py`, `captions_hf.py` (`--max-letters 24`), set the root and every `data-kit-full` clip to the voice
-length plus 0.3 s, `check`, `render`. Audio slots: `#voice` (`work/voice.wav`), `#music` (`assets/kit/music/bed.m4a`, replace the file), whooshes from `assets/kit/sfx/`.
+Then `make_voice.py`, `captions_hf.py` (`--max-letters 24`; it also times the photos and sets the root and every
+`data-kit-full` clip to the voice length plus 0.3 s), `hf.py <dir> check --json`, `hf.py <dir> render`. Audio slots: `#voice` (`work/voice.wav`), `#music` (`assets/kit/music/bed.m4a`, replace the file), whooshes from `assets/kit/sfx/`.
 
 ## Placeholder media
 

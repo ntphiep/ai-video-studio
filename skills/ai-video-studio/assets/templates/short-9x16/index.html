@@ -8,11 +8,12 @@
   content fills that band from top to bottom; every frame shows a visual, so a station's elements land while the
   camera arrives; the last station is a designed final frame held at least 2 s; never print a voice engine or model
   name on screen (label a recording by its language or speaker, as Lingua Libre credits it).
-  Retime a station by editing its data-start and data-duration: the script reads them through K.S() and K.D().
-  A station ends 0.6 s after the next one starts, so it stays whole while the camera leaves it.
-  The board, the caption layer and the music carry data-kit-full: give them the root's data-duration too
-  (kit.js stops the build if one ends early). Sound effects and recordings have absolute times: move them with
-  their scene.
+  Timing follows the voice: captions_hf.py starts each station at the line of script.json that names it ("scene":
+  "s2"), keeps the 0.6 s overlap (a station stays whole while the camera leaves it), sets the root and every
+  data-kit-full clip (board, caption layer, music) to the voice length plus 0.3 s, and places every element with
+  data-at="s2:+0.6" (sound effects, recordings) relative to its station. The script reads the times back through
+  K.S() and K.D(), so never type a time into the motion code; add a station by copying a <section>, naming it in
+  script.json and adding it to the camera list.
   captions_hf.py writes between the CAPTIONS markers; brand colours and fonts are the variables on <html>.
 -->
 <html lang="vi" data-resolution="portrait" data-composition-variables='[
@@ -73,7 +74,7 @@
       .ab .ipa { font-size:46px; line-height:1.2; color:var(--side); font-family:"Noto Sans IPA", sans-serif; }
       .ab .wave { display:flex; align-items:center; gap:6px; height:150px; margin-top:12px; }
       .ab .wave i { display:block; flex:1; height:100%; background:var(--side); transform:scaleY(.18); border-radius:3px; }
-      .ab .src { font-size:28px; line-height:1.2; color:#444; margin-top:10px; white-space:nowrap; }
+      .ab .src { font-size:30px; line-height:1.2; color:#444; margin-top:10px; white-space:nowrap; }
       /* distance line: two dots joined by a line drawn while the number counts */
       .span { position:absolute; left:120px; width:660px; height:120px; }
       .span .dot { position:absolute; top:0; width:44px; height:44px; border-radius:50%; background:var(--ink); }
@@ -81,9 +82,10 @@
       .span b { position:absolute; top:62px; font-family:var(--fontDisplay), sans-serif; font-weight:800; font-size:38px; white-space:nowrap; }
       #grain { position:absolute; inset:0; pointer-events:none; opacity:.16; mix-blend-mode:multiply;
         background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>"); }
-      /* captions: one group at a time, bottom edge above y 1248, inside x 120..780 */
+      /* captions: one group at a time, 88 px tall, bottom edge at y 1238 (above 1248), inside x 120..780, below the
+         photo cards (their bottom edge, credit line included, stays above y 1130) */
       #caps { position:absolute; inset:0; pointer-events:none; }
-      .cap { position:absolute; left:120px; width:660px; top:1132px; text-align:center; opacity:0; }
+      .cap { position:absolute; left:120px; width:660px; top:1150px; text-align:center; opacity:0; }
       .cap .box { display:inline-block; background:var(--ink); color:var(--paper); font-family:var(--fontDisplay), sans-serif;
         font-weight:800; font-size:60px; line-height:1.1; padding:8px 20px 14px; letter-spacing:-.01em; white-space:nowrap; }
     </style>
@@ -105,7 +107,7 @@
               <div id="s1-tag" class="tag" style="left:132px;top:304px;rotate:-2deg">24/12/1968</div>
               <h1 id="s1-head" class="head" style="top:376px">Lần đầu con người thấy <em>Trái Đất mọc</em></h1>
               <figure id="s1-photo" class="k-photo" style="left:126px;top:596px;rotate:1.2deg">
-                <div class="k-frame" style="width:740px;height:470px">
+                <div class="k-frame" style="width:740px;height:450px">
                   <div class="k-layer" data-iw="1200" data-ih="1200" data-fy="0.7"><img src="assets/media/earthrise.jpg" alt="" /></div>
                 </div>
                 <div class="k-cred">Earthrise, NASA, public domain</div>
@@ -129,7 +131,7 @@
               <div id="s3-tag" class="tag" style="left:132px;top:304px;rotate:-2deg">20/7/1969</div>
               <div id="s3-word" class="tag" style="left:132px;top:372px;font-size:64px;background:var(--accent);rotate:-2deg">Apollo</div>
               <figure id="s3-photo" class="k-photo" style="left:450px;top:470px;rotate:2deg">
-                <div class="k-frame" style="width:420px;height:600px">
+                <div class="k-frame" style="width:420px;height:580px">
                   <div class="k-layer" data-iw="1200" data-ih="1208" data-fx="0.55" data-fy="0"><img src="assets/media/aldrin.jpg" alt="" /></div>
                 </div>
                 <div class="k-cred">Buzz Aldrin, NASA</div>
@@ -166,18 +168,19 @@
       </div>
 
       <!-- audio slots: voice from make_voice.py, music bed (replace the file, keep the id), the two A/B recordings
-           (data-peaks = loudness per 1/30 s, drives the waveform), one lane of sound effects -->
+           (data-peaks = loudness per 1/30 s, drives the waveform), one lane of sound effects; data-at="s4:+0.8"
+           = 0.8 s after station s4 starts, captions_hf.py turns it into data-start -->
       <audio id="voice" class="clip" src="work/voice.wav" data-start="0" data-track-index="10" data-volume="1"></audio>
       <audio id="music" class="clip" data-kit-full src="assets/kit/music/bed.m4a" data-start="0" data-duration="10" data-track-index="11" data-volume="0.3" data-fade-in="0.5" data-fade-out="1.2"></audio>
-      <audio id="say-a" class="clip" src="assets/say/moon-en.m4a" data-start="8.0" data-duration="0.48" data-track-index="13" data-volume="1"
+      <audio id="say-a" class="clip" src="assets/say/moon-en.m4a" data-at="s4:+0.8" data-start="8.0" data-duration="0.48" data-track-index="13" data-volume="1"
         data-peaks="0.58,0.98,1.00,0.96,0.81,0.50,0.49,0.33,0.26,0.19,0.18,0.07,0.00,0.00,0.00"></audio>
-      <audio id="say-b" class="clip" src="assets/say/lune-fr.m4a" data-start="8.9" data-duration="0.54" data-track-index="13" data-volume="1"
+      <audio id="say-b" class="clip" src="assets/say/lune-fr.m4a" data-at="s4:+1.7" data-start="8.9" data-duration="0.54" data-track-index="13" data-volume="1"
         data-peaks="0.26,0.32,0.74,0.94,1.00,0.96,0.87,0.74,0.63,0.43,0.52,0.47,0.19,0.06,0.00,0.00,0.00"></audio>
-      <audio id="sfx-ring" class="clip" src="assets/kit/sfx/pop.wav" data-start="0.6" data-duration="0.14" data-track-index="12" data-volume="0.7"></audio>
-      <audio id="sfx-whoosh1" class="clip" src="assets/kit/sfx/whoosh.wav" data-start="2.5" data-duration="0.5" data-track-index="12" data-volume="0.8"></audio>
-      <audio id="sfx-whoosh2" class="clip" src="assets/kit/sfx/whoosh.wav" data-start="4.75" data-duration="0.5" data-track-index="12" data-volume="0.8"></audio>
-      <audio id="sfx-stamp" class="clip" src="assets/kit/sfx/stamp.wav" data-start="5.25" data-duration="0.3" data-track-index="12" data-volume="0.9"></audio>
-      <audio id="sfx-whoosh3" class="clip" src="assets/kit/sfx/whoosh.wav" data-start="7.1" data-duration="0.5" data-track-index="12" data-volume="0.8"></audio>
+      <audio id="sfx-ring" class="clip" src="assets/kit/sfx/pop.wav" data-at="s1:+0.6" data-start="0.6" data-duration="0.14" data-track-index="12" data-volume="0.7"></audio>
+      <audio id="sfx-whoosh1" class="clip" src="assets/kit/sfx/whoosh.wav" data-at="s2:-0.1" data-start="2.5" data-duration="0.5" data-track-index="12" data-volume="0.8"></audio>
+      <audio id="sfx-whoosh2" class="clip" src="assets/kit/sfx/whoosh.wav" data-at="s3:-0.15" data-start="4.75" data-duration="0.5" data-track-index="12" data-volume="0.8"></audio>
+      <audio id="sfx-stamp" class="clip" src="assets/kit/sfx/stamp.wav" data-at="s3:+0.35" data-start="5.25" data-duration="0.3" data-track-index="12" data-volume="0.9"></audio>
+      <audio id="sfx-whoosh3" class="clip" src="assets/kit/sfx/whoosh.wav" data-at="s4:-0.1" data-start="7.1" data-duration="0.5" data-track-index="12" data-volume="0.8"></audio>
     </div>
 
     <script>

@@ -18,14 +18,15 @@ count-up beside a second print. Transitions: whip (`K.whip`) and iris (`K.iris`)
 ## Layout rules
 
 - Words stay in the 80 % title-safe box: x 192..1728, y 108..972. Captions sit centred with their bottom above y 972.
-- Retime a beat by editing its `data-start` and `data-duration`; overlap the next beat by 0.3 to 0.7 s for the move.
+- A beat starts with the line of `script.json` that names it (`"scene": "sc2"`); `captions_hf.py` sets its
+  `data-start` and `data-duration` and keeps the overlap with the next beat (0.3 to 0.7 s) that `index.html` has.
 - Keep the caption markers and the timeline name `tl` for `captions_hf.py` (use `--max-letters 30` in landscape).
 
 ## How new_project.py uses it
 
 `new_project.py explainer-16x9 <dir>` copies this folder, adds the fonts and `assets/kit/`, keeps `script.json`.
-Then `make_voice.py`, `captions_hf.py`, set the root and every `data-kit-full` clip
-to the voice length plus 0.3 s, `check`, `render`.
+Then `make_voice.py`, `captions_hf.py` (captions, beats timed to their lines, root and every `data-kit-full`
+clip set to the voice length plus 0.3 s, `data-at` sounds placed), `hf.py <dir> check --json`, `hf.py <dir> render`.
 Audio slots: `#voice` (`work/voice.wav`), `#music` (`assets/kit/music/bed.m4a`, replace the file), sound effects
 from `assets/kit/sfx/` on one lane.
 

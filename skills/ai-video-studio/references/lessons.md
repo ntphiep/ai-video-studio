@@ -9,6 +9,7 @@ Mỗi dòng là 1 lời chê thật, chép nguyên văn kèm ngày, và luật r
 3. Luật mới ngược luật cũ thì sửa dòng cũ, không để 2 dòng nói ngược nhau.
 4. Luật đụng template trong `assets/templates/` thì báo người giữ template sửa trong cùng lượt, rồi render lại và xem khung.
 5. Quy trình giữ file luật tự lớn lên theo mỗi lần bị chê lấy từ video https://youtu.be/HzXD4GVqXwM.
+6. Gom góp ý của cả 1 lượt duyệt rồi mới sửa file này, không sửa sau từng câu; luật chỉ vào file khi người dùng đồng ý câu chữ [72gSlA7W3hc t=660-690s], [Dg6Mwjhx8v- t=39-47s].
 
 ## Hỏi trước, làm sau
 
@@ -63,3 +64,4 @@ CC0 là giấy phép Creative Commons từ bỏ mọi quyền; CC BY là giấy 
 |---|---|---|---|
 | 10/12/2026 | "trước đay tôi cũng có 1 skill/plugin làm video với claude qua google flow ... nhưng nó tôn token claude quá" | Xem ảnh ghép 1 tấm thay vì đọc từng khung; dùng script cho việc lặp lại; làm demo 10 tới 20 giây trước bản dài | `workflow.md` mục 4 |
 | 12/12/2026 | "cả việc tốn token, promtp, review đối chiếu. mọi mặt mọi khía cạnh luôn ấy???" | Ghi lời sửa theo mốc giây cụ thể; mở phiên mới khi xong 1 video | Lời sửa trong bàn giao có mốc giây |
+| 15/12/2026 | "việc nghiên cứu (sản xuất video, xây dụng thương hiệu .... là vô cùng vô cùng quan trọng. cần tham khảo, xem thật nhiều các hướng dẫn (ưu tiên mới nhất) trên nhiều các nền tảng treding (youutbe tiktok insta....) . thử nghiệm thoải mái" | Mỗi vòng cập nhật plugin xem tutorial mới nhất trên YouTube, TikTok và Instagram cả khung hình lẫn lời, và thử thật ít nhất 2 tool open source, ghi `[live]` kèm lệnh | `sources.md` có video của 3 nền tảng; tổng hợp của vòng có bảng thử tool |

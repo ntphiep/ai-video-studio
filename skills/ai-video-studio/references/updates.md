@@ -39,6 +39,13 @@ Kết quả chạy ngày 15/12/2026 trên AS-P33:
 | TikTok Community Guidelines, about.fb.com | Nhãn AI của TikTok và Meta | `type-ai-footage.md` mục 1 |
 | https://github.com/remotion-dev/skills, https://github.com/WyattBlue/auto-editor, https://github.com/samuelgursky/davinci-resolve-mcp | Tool edit bằng agent | `type-edit.md` |
 | YouTube, tìm "Claude video edit", "HyperFrames", "motion graphics Claude" trong tháng | Cách làm mới | `sources.md` rồi file chủ đề |
+| YouTube @Chase-H-AI, @HyperFrames_Official, @vaibhavsisinty, @quocanh10x | Quy trình duyệt, Reverse, Antigravity, CapCut tự động | `craft.md` mục 7, 8 |
+| TikTok @samdespo, @sabrina_ramonov, @coder1910, @morfeoacademy | Bộ tool mới, kiểu edit mới, repo open source mới bằng tiếng Việt | `craft.md`, `sources.md` |
+| Instagram @jasoncooperson, @jens.heitmann, @duyailab, @harrisonniap | Skill chép style, repo miễn phí, bộ SFX (hiệu ứng âm thanh ngắn) | `craft.md` mục 6, 7 |
+| https://github.com/Leonxlnx/earshot, https://github.com/pnnbao97/VieNeu-TTS, https://github.com/JuneYaooo/rea-video | Bản mới, đổi giấy phép; VieNeu v4 hiện chỉ qua API | `craft.md` mục 6, 7; `voice.md` của người giữ file đó |
+
+- Lấy bài mới của 1 creator TikTok bằng `yt-dlp --flat-playlist -I 1:8 --print "%(id)s|%(title).110B" https://www.tiktok.com/@<user>`; trang search và trang tag TikTok trong clone headless của `edgectl` hiện CAPTCHA [live 15/12/2026].
+- Instagram đọc được trang hashtag trong clone của Edge profile `Social` bằng `edgectl start --profile "Profile 5"`; tải reel bằng `yt-dlp --cookies` với file cookie xuất từ `edgectl cookies --format netscape` [live 15/12/2026]. Chỉ đọc, không like, follow hay comment.
 
 ## 3. Đưa cái mới vào plugin
 
@@ -55,7 +62,7 @@ Kết quả chạy ngày 15/12/2026 trên AS-P33:
 |---|---|
 | `[live]`, `[live dd/mm/yyyy]` | Tự chạy hoặc tự đo trên máy hay tài khoản thật |
 | `[doc URL ngày]` | Đọc doc chính thức ở URL đó, ngày đó |
-| `[<id video> t=...s]` | Thấy trong video YouTube có ID đó, ở giây đó, đã xem cả khung hình |
+| `[<id video> t=...s]` | Thấy trong video có ID đó, ở giây đó, đã xem cả khung hình; ID YouTube 11 ký tự, ID TikTok 19 chữ số, ID Instagram là mã trong `/p/<id>/` |
 | `[bNN t=...s]` | Video trong lô học Flow của plugin bản 1.x, mã `b01` tới `b49` |
 | `[chưa xác minh]` | Chưa tự thử, chưa đọc được doc; không dùng làm căn cứ chắc |
 

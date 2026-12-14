@@ -18,6 +18,8 @@ Hook là 3 giây đầu, quyết định người xem lướt qua hay ở lại.
 - Neo vào thứ người Việt đã biết trước khi sang chuyện nước ngoài: dấu thanh, chữ Quốc ngữ, từ Hán Việt.
 - Khung 6 nhịp cho short 45 giây: hook 0 tới 3 giây, neo 3 tới 8, gốc chuyện 8 tới 18, bằng chứng thật 18 tới 28, twist 28 tới 35, kết vòng 35 tới 45.
 - Field `speak` viết theo cách đọc, số thành chữ và viết tắt thành âm; field `say` giữ chữ gốc cho phụ đề. Chi tiết ở `voice.md` mục 3.
+- Đếm từ theo cảnh: short 30 giây khoảng 15 từ mỗi cảnh, 76 từ cả bài, để lời không chồng lên cảnh sau [kgycqNmuw30 t=420-450s].
+- Viết 10 câu mở rồi giữ câu hay nhất trước khi dựng; chép cách edit của người khác không cứu được câu mở dở [7718138925432294678 t=6-22s].
 
 ## 2. Hình: xấu và tốt
 
@@ -29,6 +31,9 @@ Hook là 3 giây đầu, quyết định người xem lướt qua hay ở lại.
 | Phụ đề chồng lên chữ khác trên hình | Phụ đề 2 tới 3 chữ, trong vùng an toàn, không đè chữ của cảnh | ghi chép `thu-c` |
 | Cùng 1 đoạn hình dùng lại 3 lần | Mỗi cảnh 1 hình riêng | ghi chép `thu-c` |
 | Dấu chấm giữa U+00B7 và gạch ngang dài U+2014 trong chữ trên hình | Dấu phẩy, dấu chấm, xuống dòng | `lessons.md` 13/12/2026 |
+| Minh hoạ đè lên mặt, người, đồ vật trong footage | Dò từng khung kể cả lúc zoom, đặt vào chỗ trống gần nhất, thiếu chỗ thì thu còn 80 tới 90% | 72gSlA7W3hc t=480-510s |
+| Minh hoạ là tranh hay cảnh đẹp chung chung | Thẻ, số liệu, nhãn bước, chữ nhấn chạy theo lời; tìm 5 tới 8 mẫu theo từ khoá "typography motion graphic" | 72gSlA7W3hc t=300-390s |
+| Tiêu đề, người, phụ đề cùng 1 lớp phẳng | Tách người khỏi nền, xếp tiêu đề sau người và phụ đề trước người | 7718826713374870815 t=0-27s |
 
 - Template trong `assets/templates/` dùng chất liệu giấy, mực, ảnh dán; giữ 1 bộ màu và 1 bộ font cho cả series.
 - Màu nhấn chỉ dùng để tô từ đang nói hoặc chi tiết đang chỉ.
@@ -86,6 +91,13 @@ Ngưỡng lấy từ video người làm có view cao; đo bằng `scripts/measu
 | Âm thanh theo nhịp: nhạc 120 BPM (nhịp mỗi phút), file `beats.json`, click khi bấm, whoosh khi chuyển, rồi canh hình theo nhịp | 747ZnEtsRbg t=870-930s |
 | Bản nháp đầu thường để nhạc quá to; nghe lại và hạ nhạc trước khi duyệt | xbCKxfWlIO0 t=540-560s |
 | Mỗi video 1 mức to: chuẩn hoá cả bài về -14 LUFS | `lessons.md` 13/12/2026 |
+| SFX lấy từ 1 thư viện đã lọc còn 10 tới 15 tiếng người dùng duyệt; model tự nghĩ SFX thì kém | EYzW3slyG24 t=900-990s |
+| Trên talking head, SFX thấp hơn giọng khoảng 20 dB, 1 tiếng mỗi lần minh hoạ vào, 2 tiếng cách nhau tối thiểu 0,35 giây | 72gSlA7W3hc t=540-570s |
+| Camera click đúng chỗ cắt, riser ngay trước cú lộ, impact ở cú chốt | DgtZ1GzEyI- t=0-9.9s |
+| 1 khoảng gần im khoảng 0,25 giây ngay trước khoảnh khắc lớn | kgycqNmuw30 t=360-450s |
+| SFX ngắn hơn 0,4 giây chỉ đo peak; `ebur128` đo LUFS (đơn vị đo độ to) theo khối 400 ms nên ra -70 LUFS với file ngắn | [live 15/12/2026] earshot whoosh 0,39 giây |
+
+- Earshot (repo `Leonxlnx/earshot`, giấy phép open source MIT) sinh SFX bằng code từ 1 câu mô tả, không model, không mạng; lệnh `earshot make "a soft whoosh for a text transition" -o whoosh.wav` ra file `whoosh.wav` stereo 48 kHz trong 2,6 giây [live 15/12/2026]. Cài vào `~/.ai-video-studio/venv` bằng `pip install "earshot @ git+https://github.com/Leonxlnx/earshot"`.
 
 ## 7. Học style từ video mẫu
 
@@ -94,3 +106,18 @@ Ngưỡng lấy từ video người làm có view cao; đo bằng `scripts/measu
 3. Viết style guide: palette, font, độ dài shot, kiểu chuyển cảnh, máy quay, grain, cách chữ vào ra [747ZnEtsRbg t=690-720s].
 4. Lấy ngữ pháp của mẫu, không lấy nội dung, logo hay nhân vật: "Take the grammar of the reference, never its content, logos, or characters" [747ZnEtsRbg t=700-720s].
 5. Trình bảng nhịp (beat grid) trước khi viết code; làm demo 10 tới 20 giây; tự chấm theo style guide, sửa điểm thấp [747ZnEtsRbg t=790-820s, 1100-1160s].
+6. Mỗi luật trong style guide có 1 con số kiểm tra được, như "cứ khoảng 2 giây có thứ mới" hay "0 lần fade trong 125 lần cắt" [kgycqNmuw30 t=390-420s, 780-810s].
+7. Muốn tách cảnh tự động thì dùng repo `JuneYaooo/rea-video` (Apache-2.0); nó xuất `VIDEO.md`, timeline mỗi cảnh 1 dòng, khung đầu và cuối, phụ đề từng chữ, 4 track tiếng tách sẵn [7708776306330176788 t=10-88s]. HyperFrames Reverse làm việc tương tự trong gói Pro 25 USD mỗi tháng, kèm file `reverse.md` ghi phần nào giống hệt và phần nào gần đúng [IWqJhESAbKU t=90-120s, 270-330s].
+8. Người thật trong video mẫu thì không chép; giữ nguyên footage của mình hoặc dựng lại bằng ảnh có sự đồng ý [IWqJhESAbKU t=420-450s].
+
+## 8. Vòng duyệt để sửa rẻ
+
+Sửa càng muộn càng tốn: sửa sau khi đã có motion và sound mất hàng giờ [EYzW3slyG24 t=90-150s].
+
+| Tầng | Người dùng duyệt gì | Nguồn |
+|---|---|---|
+| Rough cut | Chỉ timing và khớp môi, trên player trong browser | EYzW3slyG24 t=390-480s |
+| Storyboard | Ảnh tĩnh từng beat, làm song song với rough cut; chưa render gì tới khi duyệt cả 2 | EYzW3slyG24 t=360-420s, 530-600s |
+| Edit | Mỗi beat render thành 1 clip riêng, sửa beat nào render lại beat đó; 1 subagent không tham gia dựng kiểm tra khung | EYzW3slyG24 t=650-720s |
+| Ghi chú | Gắn vào giây trên timeline, gửi cả lô 1 lần; agent không sửa giữa chừng | EYzW3slyG24 t=800-840s; 7714058373255253268 t=69-91s |
+| Render cuối | Agent kiểm tra phần cứng rồi chọn cách render, không mặc định CPU | EYzW3slyG24 t=990-1050s |

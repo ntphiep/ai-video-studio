@@ -20,7 +20,8 @@ Engines:
           read verbatim, and the style goes to speech_metadata.style, never into the text (a prompt header in the text
           is read aloud or makes the voice drift; "profile" of older projects is ignored with a warning).
           per_line true (default): one call per line, same voice and same style on every line, "takes" takes per
-          line; the take whose Whisper transcript is closest to "speak" wins; when every take scores under
+          line; the take whose Whisper transcript is closest to "speak" or "say" wins (numbers and abbreviations
+          spoken out on both sides, see spoken_vi.py); when every take scores under
           "min_heard" the line is retaken, at most "takes" + "retakes" takes in all. A line with "lang" gets a
           native-speaker style in that language (or its own "style") and is scored by Whisper in that language,
           never retaken (Whisper hears single foreign words badly). Takes are cached as
@@ -32,7 +33,8 @@ Engines:
           script writes one request body per missing line (work/takes/gline-<key>.request.json) and
           work/takes/gemini-lines.todo.json with the file names to save, then stops; POST those bodies elsewhere,
           save the decoded audio under those names and run again.
-  edge    one edge-tts call per line (free, no key; pip install edge-tts), lines joined with pauses.
+  edge    one edge-tts call per line (free, no key; pip install edge-tts), lines joined with pauses; audio and Whisper
+          results are cached per line (work/takes/edge-<key>.mp3 and .heard.json), so a rerun redoes changed lines only.
   file    a human recording at work/voice-raw.wav (or .mp3/.m4a); lines are found by aligning the text.
 Every per-line engine levels each line to the same loudness (RMS -20 dB, peak -3 dB), joins lines with "gap", and
 for "slow_repeat" appends after a 0.35 s pause a copy slowed with ffmpeg atempo (pitch kept).
@@ -51,6 +53,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config import TTS  # default model name, one place for every script
+from spoken_vi import spoken_text  # numbers and abbreviations as they are spoken
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows pipes default to cp1252
 FRAME = 0.01                # analysis window, seconds
@@ -137,8 +140,13 @@ def transcribe(m, a, lang):
     return [{"w": w.word.strip(), "s": round(w.start, 3), "e": round(w.end, 3)} for s in segs for w in s.words]
 
 
-def score(words, text):
-    return difflib.SequenceMatcher(None, norm(text), norm(" ".join(w["w"] for w in words))).ratio()
+def score(words, *texts, lang="vi"):
+    """How close Whisper's words are to a line: the best ratio over its texts ("speak" and "say"). For Vietnamese both
+    sides are spoken out first, so a take heard as "384.400 km" matches "ba trăm tám mươi tư nghìn bốn trăm ki lô mét"
+    instead of scoring 0.5 and costing a retake."""
+    out = spoken_text if lang == "vi" else (lambda x: x)
+    heard = norm(out(" ".join(w["w"] for w in words)))
+    return max((difflib.SequenceMatcher(None, norm(out(t)), heard).ratio() for t in texts if t), default=0.0)
 
 
 def align_lines(lines, words):
@@ -341,12 +349,12 @@ def gemini_call(model, voice, text, style, tr, out):
 
 def continuous(d, s, m, raw_files, lang):
     """Gemini takes or a human recording: level each, keep the take Whisper hears closest to the text."""
-    text = " ".join(L["speak"] for L in s["lines"])
+    text, say = " ".join(L["speak"] for L in s["lines"]), " ".join(L["say"] for L in s["lines"])
     best = None
     for f in raw_files:
         a = level(tighten(load(f, s.get("tempo", 1)), RATE))
         words = transcribe(m, a, lang)
-        sc = score(words, text)
+        sc = score(words, text, say, lang=lang)
         print(f"{sc:.2f} {f.name}", flush=True)
         if best is None or sc > best[0]:
             best = (sc, a, words)
@@ -405,8 +413,9 @@ def mean_heard(parts):
     return sum(sc) / max(len(sc), 1)
 
 
-def per_line(d, s, m, lang):
-    """edge-tts, one call per line; each line is cached by its text and voice, so editing one line rereads one line."""
+def per_line(d, s, get_m, lang, wmodel):
+    """edge-tts, one call per line; each line is cached by its text and voice, so editing one line rereads one line.
+    Whisper results are cached per file in work/takes/edge-<key>.heard.json, so a rerun hears only new lines."""
     parts = []
     cache = d / "work" / "takes"
     for L in s["lines"]:
@@ -425,12 +434,19 @@ def per_line(d, s, m, lang):
                 part.unlink(missing_ok=True)
                 sys.exit(f"edge-tts failed 4 times on: {L['speak']}\n{r.stderr[-400:]}")
             part.replace(f)
-        a = level(tighten(load(f, line_tempo(s, L)), RATE))
+        tempo = line_tempo(s, L)
+        a = level(tighten(load(f, tempo), RATE))
         if L.get("lang"):  # a native example line: no caption, Whisper is not asked
             parts.append((L, a, [], 1.0, f.name))
         else:
-            w = transcribe(m, a, lang)
-            parts.append((L, a, w, score(w, L["speak"]), f.name))
+            hf, st = f.with_suffix(".heard.json"), f.stat()
+            ck = f"{wmodel}|{lang}|{tempo}|{st.st_size}|{st.st_mtime_ns}"
+            heard = json.loads(hf.read_text(encoding="utf-8")) if hf.exists() else {}
+            if ck not in heard:
+                heard = {ck: {"words": transcribe(get_m(), a, lang)}}
+                hf.write_text(json.dumps(heard, ensure_ascii=False), encoding="utf-8")
+            w = heard[ck]["words"]
+            parts.append((L, a, w, score(w, L["speak"], L["say"], lang=lang), f.name))
     a, lines, words = join_lines(s, parts)
     return a, lines, words, mean_heard(parts)
 
@@ -504,7 +520,7 @@ def gemini_line_takes(d, s, takes, tr):
 
 
 def gemini_lines(d, s, lang, takes, tr, get_m, wmodel):
-    """Gemini, one call per line: pick the take Whisper hears closest to "speak", retake on mismatch.
+    """Gemini, one call per line: pick the take Whisper hears closest to "speak" or "say", retake on mismatch.
     Whisper results are cached per take in work/takes/gline-<key>.heard.json, so a rerun only hears new takes."""
     tdir = d / "work" / "takes"
     jobs = gemini_line_takes(d, s, takes, tr)
@@ -520,9 +536,9 @@ def gemini_lines(d, s, lang, takes, tr, get_m, wmodel):
             st = f.stat()
             ck = f"{wmodel}|{lw}|{tempo}|{f.name}|{st.st_size}|{st.st_mtime_ns}"
             if ck not in heard:
-                w = transcribe(get_m(), a, lw)
-                heard[ck] = {"score": round(score(w, L["speak"]), 4), "words": w}
-            return heard[ck]["score"], a, heard[ck]["words"], f.name
+                heard[ck] = {"words": transcribe(get_m(), a, lw)}
+            w = heard[ck]["words"]  # the score is recomputed, so a better score() applies to cached takes too
+            return round(score(w, L["speak"], L["say"], lang=lw), 4), a, w, f.name
 
         files = line_takes(tdir, j["key"])
         best = max((rate(f) for f in files), key=lambda r: r[0])
@@ -592,9 +608,9 @@ def main(d, takes, wmodel, check_accent=False):
     lang = s.get("language", "vi")
     engine = s.get("engine", "gemini")
     takes = takes or s.get("takes", 2)
+    m = []
+    get_m = lambda: m[0] if m else (m.append(whisper(wmodel)) or m[0])  # load Whisper only when a take is new
     if engine == "gemini" and s.get("per_line", True):
-        m = []
-        get_m = lambda: m[0] if m else (m.append(whisper(wmodel)) or m[0])  # load Whisper only when a take is new
         a, lines, words, sc = gemini_lines(d, s, lang, takes, lazy_transport(), get_m, wmodel)
     elif engine == "gemini":
         model, text, style, key = gemini_prompt(s)
@@ -621,7 +637,7 @@ def main(d, takes, wmodel, check_accent=False):
             sys.exit("engine file: put the recording at work/voice-raw.wav")
         a, lines, words, sc = continuous(d, s, whisper(wmodel), raw[:1], lang)
     elif engine == "edge":
-        a, lines, words, sc = per_line(d, s, whisper(wmodel), lang)
+        a, lines, words, sc = per_line(d, s, get_m, lang, wmodel)
     else:
         sys.exit(f"unknown engine {engine}")
     sf.write(d / "work" / "voice.wav", a, RATE)
@@ -653,6 +669,13 @@ def selftest():
     assert p == "Một hai.\nBa bốn." and st == STYLES["vi"] and len(k1) == 12, (p, st)
     assert retry_wait('"retryDelay": "7s"') == 8 and retry_wait("Please retry in 13h54m27s or") == 50068
     assert retry_wait("retry in 30s") == 31 and retry_wait("no delay here") is None
+    # digits: Whisper writes "384.400 km" where "speak" spells the number out; both sides are spoken out before scoring
+    say, speak = "Mặt Trăng cách chúng ta 384.400 km.", "Mặt Trăng cách chúng ta ba trăm tám mươi tư nghìn bốn trăm ki lô mét."
+    heard = [{"w": x} for x in say.split()]
+    assert difflib.SequenceMatcher(None, norm(speak), norm(say)).ratio() < 0.8  # the score before spoken_text: a retake
+    assert score(heard, speak, say) == 1.0 and score(heard, speak) >= 0.85, (score(heard, speak, say), score(heard, speak))
+    assert score([{"w": "Năm"}, {"w": "2026."}], "Năm hai nghìn không trăm hai mươi sáu.") == 1.0
+    assert score([{"w": "Vater"}], "Vater", lang="de") == 1.0 and score([], "", "") == 0.0
     selftest_gemini_call()
     selftest_composio()
     selftest_per_line()
@@ -858,15 +881,16 @@ def selftest_per_line():
                  "lines": [{"say": "Một hai.", "speak": "Một hai.", "pause": 5},
                            {"say": "año", "speak": "año", "lang": "es", "voice": "es-ES-ElviraNeural"},
                            {"say": "Một hai!", "speak": "Một hai"}]}
-            a, lines, words, sc = per_line(d, s, None, "vi")
+            a, lines, words, sc = per_line(d, s, lambda: None, "vi", "w")
             assert len(runs) == 4 and "es-ES-ElviraNeural" in runs[2], runs  # 1 retry + 3 lines
             assert [L["start"] for L in lines] == [0.0, 2.0, 2.9] and lines[0]["end"] == 1.0, lines  # pause capped at 1
             assert lines[1]["heard"] == 1.0 and abs(len(a) / RATE - 3.9) < 0.01, (lines, len(a) / RATE)
             assert sc == 1.0 and len(list((d / "work" / "takes").glob("edge-*.mp3"))) == 3
             assert not list((d / "work" / "takes").glob("*.part"))
             runs.clear()
-            per_line(d, s, None, "vi")
-            assert runs == [], runs  # every line cached by text and voice
+            g["transcribe"] = lambda m, a, lang: (_ for _ in ()).throw(AssertionError("Whisper asked again"))
+            per_line(d, s, lambda: None, "vi", "w")
+            assert runs == [], runs  # every line cached by text and voice, every Whisper result by file
     finally:
         g.update(real)
         time.sleep = real_sleep

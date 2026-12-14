@@ -16,68 +16,11 @@ import os
 import re
 import subprocess
 import sys
-import unicodedata
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows pipes default to cp1252
-
-DIGITS = "không một hai ba bốn năm sáu bảy tám chín".split()
-# English letter names as Vietnamese IT speakers say them; every one is 1 syllable except W.
-LETTERS = dict(zip("abcdefghijklmnopqrstuvwxyz",
-                   "ây bi xi đi i ép gi ếch ai giây cây eo em en âu pi kiu a ét ti iu vi đắp-bờ-liu ích quai dét".split()))
-
-
-def number_vi(n):
-    """Spoken Vietnamese for 0 <= n < 10**12."""
-    if n < 10:
-        return DIGITS[n]
-    if n < 100:
-        t, u = divmod(n, 10)
-        head = "mười" if t == 1 else DIGITS[t] + " mươi"
-        if u == 0:
-            return head
-        return head + " " + ("lăm" if u == 5 else "mốt" if u == 1 and t > 1 else "tư" if u == 4 and t > 1 else DIGITS[u])
-    if n < 1000:
-        h, r = divmod(n, 100)
-        return DIGITS[h] + " trăm" + ("" if r == 0 else " lẻ " + DIGITS[r] if r < 10 else " " + number_vi(r))
-    for base, name in ((10 ** 9, "tỷ"), (10 ** 6, "triệu"), (1000, "nghìn")):
-        if n >= base:
-            q, r = divmod(n, base)
-            rest = "" if r == 0 else " " + number_vi(r) if r >= 100 else " không trăm " + (
-                "lẻ " + DIGITS[r] if r < 10 else number_vi(r))
-            return number_vi(q) + " " + name + rest
-    raise ValueError(n)
-
-
-def spoken(tok):
-    """One Whisper word as it is spoken: numbers in Vietnamese words, abbreviations letter by letter."""
-    t = re.sub(r"(?<=\d)\.(?=\d{3}\b)", "", tok)              # 3.389 -> 3389 (Vietnamese thousands dot)
-    t = re.sub(r"(?<=\d)[,.](?=\d)", " phẩy ", t).replace("%", " phần trăm ")
-    t = re.sub(r"(?<=[^\W\d_])(?=\d)|(?<=\d)(?=[^\W\d_])", " ", t)  # C02H -> C 02 H
-    t = re.sub(r"(?<=[a-zà-ỹ])(?=[A-ZĐ])", " ", t)               # PipBak -> Pip Bak
-    out = []
-    for part in re.findall(r"[^\W_]+", t):
-        if part.isdigit():
-            out.append(" ".join(DIGITS[int(c)] for c in part) if part[0] == "0" and len(part) > 1
-                       else number_vi(int(part)))
-        elif part.isupper() and (len(part) > 1 or part in "BCDFGHJKLMNPQRSTVWXZ") and part.isascii():
-            out.append(" ".join(LETTERS[c].replace("-", " ") for c in part.lower()))
-        else:
-            out.append(part)
-    return " ".join(out)
-
-
-def syllables(text):
-    """Vietnamese syllables have exactly one vowel run; English words get one per vowel run, minus a silent final e."""
-    n = 0
-    for w in text.split():
-        base = "".join(c for c in unicodedata.normalize("NFD", w.lower()) if not unicodedata.combining(c))
-        runs = len(re.findall(r"[aeiouy]+", base))
-        # ponytail: vowel-run count for English words is a heuristic (off by one on words like "fire"); fine for a rate.
-        if runs > 1 and re.search(r"[^aeiouyl]e$", base):
-            runs -= 1
-        n += max(runs, 1)
-    return n
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves the script folder off sys.path
+from spoken_vi import spoken, syllables  # noqa: E402
 
 
 def ff(args):
@@ -222,13 +165,7 @@ def selftest():
     # Self-check of the pause math on a tiny fake word list.
     st = speech_stats([(0.0, 0.5, "a"), (0.6, 1.0, "b"), (2.5, 3.0, "c")], 6.0)
     assert st["longest_gap_s"] == 1.5 and st["gaps_over_0_3s"] == 1 and st["tail_after_last_word_s"] == 3.0
-    # Self-check of the syllable count on words seen in real Vietnamese transcripts.
-    assert spoken("140") == "một trăm bốn mươi" and spoken("502,") == "năm trăm lẻ hai"
-    assert spoken("169") == "một trăm sáu mươi chín" and spoken("25") == "hai mươi lăm" and spoken("21") == "hai mươi mốt"
-    assert spoken("2026") == "hai nghìn không trăm hai mươi sáu" and spoken("12,9") == "mười hai phẩy chín"
-    assert spoken("AWS,") == "ây đắp bờ liu ét" and spoken("C02H") == "xi không hai ếch" and spoken("DP-700") == "đi pi bảy trăm"
-    assert [syllables(spoken(w)) for w in ("AWS", "140", "C02H", "nghiêng", "khuya", "website", "category", "PipBak")] \
-        == [5, 4, 4, 1, 1, 2, 4, 2]
+    # Syllables of an expanded number (the spoken_vi.py selftest covers spoken() and syllables() themselves).
     assert speech_stats([(0.0, 0.5, "140"), (0.5, 1.0, "câu")], 60.0)["syllables"] == 5
     print("measure_video selftest ok")
 

@@ -14,12 +14,11 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows pipes default to cp1252
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config import HYPERFRAMES_CLI, NODE_MIN
+from setup import HF_SKILLS, PY_MIN, SKILLS_DIR, installed_version  # one definition of the skills and the pin
 
 HERE = Path(__file__).resolve().parent
 VENV = Path.home() / ".ai-video-studio" / "venv"
 VENV_PY = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-SKILLS_DIR = Path.home() / ".claude" / "skills"
-HF_SKILLS = ("hyperframes", "hyperframes-cli", "hyperframes-registry", "media-use")
 FILTERS = {"rubberband": "make_voice.py tempo (speed-up with pitch kept)",
            "subtitles": "edit_video.py subs (burned-in captions)"}
 SETUP = f"python3 {HERE / 'setup.py'}" if os.name != "nt" else f"python {HERE / 'setup.py'}"
@@ -33,10 +32,11 @@ INSTALL = {
              "win32": "winget install OpenJS.NodeJS.LTS"},
     "yt-dlp": {"linux": "pipx install yt-dlp", "darwin": "brew install yt-dlp", "win32": "winget install yt-dlp.yt-dlp"},
     "venv": {"any": SETUP},
+    "python": {"linux": "sudo apt install python3 python3-venv (3.10 or newer)", "darwin": "brew install python",
+               "win32": "winget install Python.Python.3.12"},
     "package": {"any": SETUP + "  (installs requirements.txt into the venv)"},
     "browser": {"any": f"{VENV_PY} -m playwright install chromium"},
-    "hf-skills": {"any": f"copy skills/{{{','.join(HF_SKILLS)}}} of https://github.com/heygen-com/hyperframes "
-                         f"at tag v{HYPERFRAMES_CLI} into {SKILLS_DIR}"},
+    "hf-skills": {"any": SETUP + f"  (installs or upgrades the 4 HyperFrames skills to v{HYPERFRAMES_CLI})"},
 }
 
 
@@ -102,9 +102,22 @@ def key(env, file, what, where):
     return r
 
 
+def skill_item(name, root):
+    """One HyperFrames skill: present, and at the pinned version when setup.py installed it."""
+    present, have = (root / name / "SKILL.md").exists(), installed_version(root / name)
+    r = item(f"skill {name}", False, present and have in (None, HYPERFRAMES_CLI),
+             f"HyperFrames skill, pinned CLI {HYPERFRAMES_CLI}",
+             have or ("own copy, version unknown" if present else None), "hf-skills")
+    if present and have and have != HYPERFRAMES_CLI:
+        r["what"] = f"installed v{have}, the plugin pins v{HYPERFRAMES_CLI}"
+    return r
+
+
 def collect():
     v = sys.version_info
-    out = [item("python", True, v >= (3, 9), "Python 3.9+ to run the scripts", f"{v.major}.{v.minor}.{v.micro}")]
+    pmin = ".".join(map(str, PY_MIN))
+    out = [item("python", True, v >= PY_MIN, f"Python {pmin}+ to run the scripts", f"{v.major}.{v.minor}.{v.micro}",
+                "python")]
     out.append(item("venv", True, VENV_PY.exists(), f"skill venv {VENV}", str(VENV_PY) if VENV_PY.exists() else None,
                     "venv"))
     pk = packages([("numpy", "numpy"), ("soundfile", "soundfile"), ("faster_whisper", "faster-whisper"),
@@ -135,8 +148,7 @@ def collect():
     if nv and vtuple(nv)[:2] < NODE_MIN:
         out[-1]["install"] = f"found {nv}, need {'.'.join(map(str, NODE_MIN))}+: {how('node')}"
     for s in HF_SKILLS:
-        out.append(item(f"skill {s}", False, (SKILLS_DIR / s / "SKILL.md").exists(),
-                        f"HyperFrames skill, pinned CLI {HYPERFRAMES_CLI}", None, "hf-skills"))
+        out.append(skill_item(s, SKILLS_DIR))
     browser = (any(shutil.which(b) for b in ("msedge", "microsoft-edge", "google-chrome", "chrome", "chromium"))
                or any((Path.home() / ".cache" / "ms-playwright").glob("chromium-*"))
                or any((Path(os.environ.get("LOCALAPPDATA", "")) / "ms-playwright").glob("chromium-*")))
@@ -187,7 +199,19 @@ def selftest():
     assert vtuple("v22.19.0")[:2] >= NODE_MIN and vtuple("v22.12.1")[:2] < NODE_MIN and vtuple("v24.16.0") == (24, 16, 0)
     r = item("x", True, None, "thing", kind="ffmpeg")
     assert r["ok"] is False and r["install"] == how("ffmpeg") and "install" not in item("y", True, "1.0", "t", kind="ffmpeg")
-    assert all(k in INSTALL[c] for c in ("ffmpeg", "filter", "node", "yt-dlp") for k in ("linux", "darwin", "win32"))
+    assert all(k in INSTALL[c] for c in ("ffmpeg", "filter", "node", "yt-dlp", "python")
+               for k in ("linux", "darwin", "win32"))
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        root = Path(t)
+        for n, pin in (("a", HYPERFRAMES_CLI), ("b", "0.0.1"), ("c", None)):
+            (root / n).mkdir()
+            (root / n / "SKILL.md").write_text(f"plugin-cli.mjs --cli-version {pin} <command>" if pin else "mine",
+                                               encoding="utf-8")
+        a, b, c, d = (skill_item(n, root) for n in "abcd")
+        assert a["ok"] and a["version"] == HYPERFRAMES_CLI and c["ok"] and "unknown" in c["version"], (a, c)
+        assert not b["ok"] and "v0.0.1" in b["what"] and "setup.py" in b["install"], b  # a raised pin: reinstall
+        assert not d["ok"] and d["version"] is None, d
     assert set(n for need in ROUTES.values() for n in need) <= {r["name"] for r in collect()}, "route names drifted"
     print("doctor selftest ok")
 

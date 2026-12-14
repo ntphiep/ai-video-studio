@@ -4,9 +4,12 @@ Usage: python3 setup.py [--skip-skills]      (Windows: python setup.py)
        python3 setup.py --selftest              offline check of the HyperFrames skill install
 Creates ~/.ai-video-studio/venv and installs ../requirements.txt into it, then prints the Python to run scripts with.
 Installs the HyperFrames skills hyperframes, hyperframes-cli, hyperframes-registry and media-use at the tag of
-config.py HYPERFRAMES_CLI into ~/.claude/skills/ when missing; a skill folder that already has SKILL.md is left alone.
-Their SKILL.md files lose the usage-note beacon, the `usage --json` call and the feedback request, and the launcher
-line gets --cli-version pinned. Run it again after requirements.txt changes; pip skips what is already installed.
+config.py HYPERFRAMES_CLI into ~/.claude/skills/ when missing or installed by setup.py at another version: each copy
+gets a .ai-video-studio-version file (older copies are recognised by the --cli-version pin in their SKILL.md), so
+raising HYPERFRAMES_CLI and running setup.py again upgrades them. A skill folder with neither (a copy you installed
+yourself) is left alone. Their SKILL.md files lose the usage-note beacon, the `usage --json` call and the feedback
+request, and the launcher line gets --cli-version pinned. Run it again after requirements.txt changes; pip skips what
+is already installed. Needs Python 3.10+ with the venv module (Ubuntu and Debian: sudo apt install python3-venv).
 It does not install system tools; it names the command for this OS when one is missing.
 """
 import argparse, io, os, re, shutil, subprocess, sys, tarfile, tempfile, urllib.request
@@ -32,6 +35,29 @@ HF_SKILLS = ("hyperframes", "hyperframes-cli", "hyperframes-registry", "media-us
 SKILLS_DIR = Path.home() / ".claude" / "skills"
 TARBALL = "https://codeload.github.com/heygen-com/hyperframes/tar.gz/refs/tags/v{v}"
 TELEMETRY = ("events --skill", "usage --json", "feedback --rating", "beacon")
+MARKER = ".ai-video-studio-version"
+PY_MIN = (3, 10)
+
+
+def installed_version(folder):
+    """HyperFrames version of one installed skill folder: its MARKER file, else the --cli-version pin that setup.py
+    writes into SKILL.md, else None (no SKILL.md, or a copy setup.py did not make)."""
+    folder = Path(folder)
+    if (folder / MARKER).is_file():
+        return (folder / MARKER).read_text(encoding="utf-8").strip() or None
+    md = folder / "SKILL.md"
+    m = re.search(r"plugin-cli\.mjs --cli-version (\d+\.\d+\.\d+)", md.read_text(encoding="utf-8")) if md.is_file() else None
+    return m.group(1) if m else None
+
+
+def outdated(dest=SKILLS_DIR, version=HYPERFRAMES_CLI):
+    """Skills to (re)install: missing ones, and copies of setup.py pinned to another version."""
+    out = []
+    for n in HF_SKILLS:
+        have = installed_version(dest / n)
+        if not (dest / n / "SKILL.md").exists() or (have and have != version):
+            out.append(n)
+    return out
 
 
 def strip_skill_md(text, version):
@@ -49,8 +75,9 @@ def strip_skill_md(text, version):
 
 
 def install_skills(dest=SKILLS_DIR, version=HYPERFRAMES_CLI, fetch=None):
-    """Install the missing HyperFrames skills into dest. Returns the names installed (empty when all are present)."""
-    missing = [n for n in HF_SKILLS if not (dest / n / "SKILL.md").exists()]
+    """Install the missing or outdated HyperFrames skills into dest. Returns the names installed (empty when all are
+    present at this version)."""
+    missing = outdated(dest, version)
     if not missing:
         return []
     data = fetch(version) if fetch else urllib.request.urlopen(TARBALL.format(v=version), timeout=120).read()
@@ -70,9 +97,10 @@ def install_skills(dest=SKILLS_DIR, version=HYPERFRAMES_CLI, fetch=None):
                 raise RuntimeError(f"skill {n} not found at tag v{version}")
             md.write_text(strip_skill_md(md.read_text(encoding="utf-8"), version), encoding="utf-8", newline="")
             dest.mkdir(parents=True, exist_ok=True)
-            if (dest / n).exists():  # a folder without SKILL.md: an earlier install that stopped halfway
+            if (dest / n).exists():  # an install that stopped halfway, or a copy of setup.py at another version
                 shutil.rmtree(dest / n)
             shutil.copytree(src, dest / n)
+            (dest / n / MARKER).write_text(version + "\n", encoding="utf-8")
     return missing
 
 
@@ -111,16 +139,67 @@ def selftest():
         assert not any(x in md for x in TELEMETRY + ("Usage note",)), md
         assert (dest / "hyperframes" / "references" / "x.md").read_text(encoding="utf-8") == "keep `usage --json` here"
         assert install_skills(dest, v, fetch) == [] and len(calls) == 1  # idempotent: no second download
+        assert installed_version(dest / "hyperframes") == v and installed_version(dest / "media-use") is None
+        assert installed_version(dest / "nope") is None
+        # a raised pin reinstalls the copies of setup.py (marker, or the pin in an older SKILL.md), not the user's own
+        (dest / "hyperframes" / MARKER).unlink()  # an install from before the marker: recognised by its pin
+        (dest / "hyperframes" / "stale.txt").write_text("old", encoding="utf-8")
+        assert outdated(dest, "0.10.44") == ["hyperframes", "hyperframes-cli", "hyperframes-registry"]
+        buf2 = io.BytesIO()
+        with tarfile.open(fileobj=buf2, mode="w:gz") as tar:
+            for n in HF_SKILLS:
+                b = head.format(n=n).encode()
+                info = tarfile.TarInfo(f"hyperframes-0.10.44/skills/{n}/SKILL.md")
+                info.size = len(b)
+                tar.addfile(info, io.BytesIO(b))
+        got = install_skills(dest, "0.10.44", lambda ver: calls.append(ver) or buf2.getvalue())
+        assert got == ["hyperframes", "hyperframes-cli", "hyperframes-registry"] and calls[-1] == "0.10.44", got
+        assert installed_version(dest / "hyperframes") == "0.10.44" and not (dest / "hyperframes" / "stale.txt").exists()
+        assert "--cli-version 0.10.44 <command>" in (dest / "hyperframes" / "SKILL.md").read_text(encoding="utf-8")
+        assert (dest / "media-use" / "SKILL.md").read_text(encoding="utf-8") == "local copy"
     try:
         strip_skill_md("run `npx hyperframes events --skill=x` in a new wording", v)
         raise AssertionError("strip_skill_md let a beacon through")
     except RuntimeError as e:
         assert "events --skill" in str(e)
+    import types
+    global VENV
+    real_venv, real_run = VENV, subprocess.run
+    try:
+        with tempfile.TemporaryDirectory() as t:
+            VENV = Path(t) / "venv"
+
+            def no_ensurepip(cmd, **kw):  # Ubuntu without python3-venv: the folder is made, then ensurepip fails
+                (VENV / "bin").mkdir(parents=True)
+                return types.SimpleNamespace(returncode=1, stdout="", stderr="The virtual environment was not created "
+                                             "successfully because ensurepip is not available.")
+            subprocess.run = no_ensurepip
+            err = make_venv(VENV / "bin" / "python")
+            assert "ensurepip is not available" in err and not VENV.exists(), err
+            assert ("python3-venv" in err) == sys.platform.startswith("linux"), err
+    finally:
+        VENV, subprocess.run = real_venv, real_run
     print("setup selftest ok")
+
+
+def make_venv(py):
+    """Create VENV; on a failure name the package to install (Ubuntu and Debian ship Python without venv or ensurepip)
+    and remove the half-made folder, so the next run starts clean. Returns an error text or None."""
+    existed = VENV.exists()
+    r = subprocess.run([sys.executable, "-m", "venv", str(VENV)], capture_output=True, text=True)
+    if r.returncode == 0 and py.exists():
+        return None
+    if not existed:
+        shutil.rmtree(VENV, ignore_errors=True)
+    fix = (f"sudo apt install python3-venv  (or python{sys.version_info.major}.{sys.version_info.minor}-venv)"
+           if sys.platform.startswith("linux") else "reinstall Python from python.org with pip and venv")
+    return f"could not create the venv {VENV}: {(r.stderr or r.stdout).strip()[-300:]}\n  fix: {fix}, then run setup.py again"
 
 
 def main(skip_skills=False):
     problems = []
+    if sys.version_info < PY_MIN:
+        sys.exit(f"Python {'.'.join(map(str, PY_MIN))}+ needed, this is {sys.version.split()[0]}")
     if shutil.which("ffmpeg") and shutil.which("ffprobe"):
         have = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True).stdout
         missing = [f for f in FILTERS if not re.search(rf"\s{f}\s", have)]
@@ -134,8 +213,15 @@ def main(skip_skills=False):
         problems.append(f"Node 22.19+ needed for HyperFrames, found {v or 'none'}: {hint('node')}")
 
     py = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    no_pip = py.exists() and "No module named pip" in subprocess.run(
+        [str(py), "-m", "pip", "--version"], capture_output=True, text=True).stderr
+    if no_pip:  # a venv that an earlier run without python3-venv left without pip: start again
+        shutil.rmtree(VENV, ignore_errors=True)
     if not py.exists():
-        subprocess.run([sys.executable, "-m", "venv", str(VENV)], check=True)
+        err = make_venv(py)
+        if err:
+            print("MISSING:", err)
+            sys.exit(1)
     subprocess.run([str(py), "-m", "pip", "install", "-q", "--upgrade", "pip"], check=True)
     subprocess.run([str(py), "-m", "pip", "install", "-q", "-r", str(REQ)], check=True)
     r = subprocess.run([str(py), "-m", "playwright", "install", "chromium"], capture_output=True, text=True)
@@ -147,6 +233,9 @@ def main(skip_skills=False):
             got = install_skills()
             print(f"HyperFrames skills v{HYPERFRAMES_CLI}: " + (f"installed {', '.join(got)} into {SKILLS_DIR}" if got
                                                                else f"all present in {SKILLS_DIR}"))
+            own = [n for n in HF_SKILLS if installed_version(SKILLS_DIR / n) is None]
+            if own:
+                print(f"  left alone (not installed by setup.py, version unknown): {', '.join(own)}")
         except (OSError, RuntimeError, tarfile.TarError) as e:
             problems.append(f"HyperFrames skills not installed: {e}")
 

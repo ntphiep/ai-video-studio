@@ -9,6 +9,9 @@ Usage:
 1. Runs `<script> --selftest` for every script in this folder whose source accepts --selftest, each in its own process.
 2. Checks the operation poll loop of generate_video.py in process with a fake HTTP layer: credit is spent the moment a
    video operation is created, so a transient network error must never end the wait early.
+3. Checks that faster-whisper decodes an audio file given by path: faster-whisper 1.2.1 passes metadata_errors= to
+   av.open, which PyAV 19.0.0 removed, so requirements.txt pins av<19 (the scripts pass numpy arrays, a user's own
+   call with a path would fail).
 No check calls a paid API. grab_web.py drives a local browser; doctor.py runs local commands only.
 Exit code 0 when every check passes, 1 otherwise.
 """
@@ -116,6 +119,26 @@ def generate_video_checks():
     return res
 
 
+def whisper_path_check():
+    """(name, ok, detail): faster_whisper.decode_audio on a 0.1 s WAV file path."""
+    import tempfile, wave
+    try:
+        from faster_whisper import decode_audio
+        import av
+    except ImportError as e:
+        return "faster-whisper decodes a file path", False, f"not installed: {e}"
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "tone.wav"
+        with wave.open(str(f), "wb") as w:
+            w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000), w.writeframes(b"\0\0" * 1600)
+        try:
+            n = len(decode_audio(str(f)))
+            return "faster-whisper decodes a file path", n == 1600, f"{n} samples, av {av.__version__}"
+        except TypeError as e:
+            return ("faster-whisper decodes a file path", False,
+                    f"av {av.__version__}: {e}; run setup.py again (requirements.txt pins av<19)")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("-v", "--verbose", action="store_true")
@@ -131,6 +154,9 @@ def main():
     for name, ok, detail in checks:
         print(f"  {'PASS' if ok else 'FAIL'}  {name}" + ("" if ok else f"  ({detail})"))
     results += [(f"generate_video: {n}", ok) for n, ok, _ in checks]
+    name, ok, detail = whisper_path_check()
+    print(f"\nfaster-whisper and PyAV (in process)\n  {'PASS' if ok else 'FAIL'}  {name}  ({detail})")
+    results.append((name, ok))
     bad = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(bad)} passed, {len(bad)} failed" + ("" if not bad else ": " + ", ".join(bad)))
     return 1 if bad else 0

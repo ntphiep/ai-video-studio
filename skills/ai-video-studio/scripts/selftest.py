@@ -12,6 +12,7 @@ Usage:
 3. Checks that faster-whisper decodes an audio file given by path: faster-whisper 1.2.1 passes metadata_errors= to
    av.open, which PyAV 19.0.0 removed, so requirements.txt pins av<19 (the scripts pass numpy arrays, a user's own
    call with a path would fail).
+4. Runs `gen_toc.py --check`: every reference over 100 lines carries a table of contents whose line numbers match.
 No check calls a paid API. grab_web.py drives a local browser; doctor.py runs local commands only.
 Exit code 0 when every check passes, 1 otherwise.
 """
@@ -157,6 +158,13 @@ def main():
     name, ok, detail = whisper_path_check()
     print(f"\nfaster-whisper and PyAV (in process)\n  {'PASS' if ok else 'FAIL'}  {name}  ({detail})")
     results.append((name, ok))
+    r = subprocess.run([sys.executable, str(HERE / "gen_toc.py"), "--check"], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    toc_ok = r.returncode == 0
+    print(f"\nreferences table of contents\n  {'PASS' if toc_ok else 'FAIL'}  gen_toc.py --check")
+    if not toc_ok:
+        print("\n".join("        " + line for line in r.stdout.strip().splitlines()[-15:]))
+    results.append(("gen_toc.py --check", toc_ok))
     bad = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(bad)} passed, {len(bad)} failed" + ("" if not bad else ": " + ", ".join(bad)))
     return 1 if bad else 0

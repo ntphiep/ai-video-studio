@@ -28,6 +28,9 @@ Hook là 3 giây đầu, quyết định người xem lướt qua hay ở lại.
 | Kết bằng lời mời comment chung | Câu cuối gọi lại câu hook, hoặc 1 lời khuyên cụ thể | aSg9oXeknIw t=41.9s; SM7c989ug1I t=172s |
 
 - Lời bắt đầu ở 0,0 giây; câu hook tối đa 12 âm tiết; chữ hook to từ khung đầu.
+- Khung 0 là 1 vật to trên nền trơn, cao khoảng 35% khung trở lên, và câu đầu nói đúng vật đó trong dưới 2 giây. Kênh The Story of Language: video `ss` mở bằng chữ ß cao 36,5% khung, câu đầu 1,31 giây, được YouTube Shorts feed phân phối 91,0% lượt xem; video `tieng-anh` mở bằng ảnh nhiều chi tiết, chữ cao khoảng 2,4% khung, câu đầu 3,14 giây, Shorts feed 0% (file `side-income/nguon/kenh/phan-tich-video.md`, commit `20fd63e`; quan hệ nhân quả là suy luận).
+- Giọng TTS không có mặt người như các kênh lớn cùng ngách (RobWords, Langfocus, Name Explain), nên chữ hoặc vật ở giây 0 phải giữ mắt người xem thay cho mặt người (suy luận, cùng file).
+- Câu hỏi để comment đặt ngay trong video, dạng 2 lựa chọn; câu hỏi chỉ nằm trong caption của `ss` được 0 comment trên Instagram (cùng file).
 - Neo vào thứ người Việt đã biết trước khi sang chuyện nước ngoài: dấu thanh, chữ Quốc ngữ, từ Hán Việt.
 - Khung 6 nhịp cho short 45 giây: hook 0 tới 3 giây, neo 3 tới 8, gốc chuyện 8 tới 18, bằng chứng thật 18 tới 28, twist 28 tới 35, kết vòng 35 tới 45.
 - Field `speak` viết theo cách đọc, số thành chữ và viết tắt thành âm; field `say` giữ chữ gốc cho phụ đề. Chi tiết ở `voice.md` mục 3.

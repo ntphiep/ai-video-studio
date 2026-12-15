@@ -6,24 +6,25 @@ Script `scripts/make_voice.py` đọc `<project>/script.json`, sinh giọng, cho
 **Mục lục** (số dòng để đọc thẳng đúng đoạn, không cần nạp cả file)
 
 - 1. Chọn engine, dòng 16
-- 2. Các field của `script.json`, dòng 52
-- 3. Viết cho máy đọc, dòng 70
-- 4. Style cho Gemini, dòng 79
-- 5. Cho người xem nghe rõ từ nước ngoài, dòng 108
-- 6. Nghe lại để kiểm tra, dòng 122
+- 2. Các field của `script.json`, dòng 53
+- 3. Viết cho máy đọc, dòng 72
+- 4. Style cho Gemini, dòng 83
+- 5. Cho người xem nghe rõ từ nước ngoài, dòng 125
+- 6. Nghe lại để kiểm tra, dòng 139
 
 <!-- MUCLUC:KET-THUC -->
 ## 1. Chọn engine
 
 | Engine | Khi nào | Điểm mạnh | Điểm yếu | Nguồn |
 |---|---|---|---|---|
-| `gemini`, giọng Iapetus | Mặc định của kênh, người dùng chốt 15/12/2026; tạo project bằng `new_project.py ... --engine gemini --voice Iapetus` | Giọng tự nhiên; sinh từng câu riêng, chọn take Whisper nghe đúng nhất | Cần key hoặc Composio; mỗi câu `takes` lần gọi (mặc định 2), tối đa 4 khi phải sinh lại; gói Free 10 lần gọi mỗi ngày | `make_voice.py` hàm `gemini_lines` |
+| `gemini` + `profile`, `per_line` false, giọng Iapetus | Mặc định của kênh từ 15/12/2026 tối: cách làm của video đã đăng `tieng-anh` và `chu-v`, và bắt buộc khi lời Việt có từ nước ngoài | 1 lần gọi `generateContent` cho cả bài: ngữ điệu liền, 1 giọng đọc được cả từ Đức, Anh, Tây Ban Nha theo ghi chú Pronunciation | Cả bài 1 take, sửa 1 câu phải sinh lại cả bài; giọng có thể trôi vùng miền khi lời có địa danh vùng khác | `make_voice.py` hàm `gemini_prompt`, `generate_request` |
+| `gemini`, `per_line` true, giọng Iapetus | Lời thuần Việt dài, có địa danh dễ kéo trôi giọng như "Sài Gòn" | Sinh từng câu riêng, chọn take Whisper nghe đúng nhất | Mỗi câu 1 lượt đọc riêng nên ngữ điệu rời, người dùng chê "không tự nhiên" (15/12/2026); mỗi câu `takes` lần gọi; gói Free 10 lần gọi mỗi ngày | `make_voice.py` hàm `gemini_lines` |
 | `edge`, `vi-VN-HoaiMyNeural` | Bản nháp, hết hạn mức Gemini | Miễn phí, mỗi dòng 1 lần gọi, sửa 1 dòng chỉ sinh lại dòng đó | Giọng phẳng; dịch vụ hay đóng kết nối, script tự thử lại 4 lần | `make_voice.py` hàm `per_line` |
 | `file` | Người dùng tự thu | Giọng người thật | Phải thu sạch, đặt ở `work/voice-raw.wav` | `make_voice.py` docstring |
 
 - Engine `gemini` gọi Gemini 3.8 TTS qua Interactions API, `POST /v1beta/interactions`, model ở `config.py` (`TTS = "gemini-3.8-flash-tts"`) [https://ai.google.dev/gemini-api/docs/speech-generation, đọc 15/12/2026].
 - Chữ gửi đi đúng bằng `speak` của dòng (thiếu `speak` thì lấy `say`); chỉ dẫn giọng nằm ở `speech_metadata.style`, không nằm trong chữ, xem mục 4.
-- Engine `gemini` mặc định sinh từng câu (`"per_line": true`); đặt `"per_line": false` thì quay về 1 lần gọi cho cả kịch bản, giọng dễ trôi vùng miền.
+- Engine `gemini` không ghi `per_line` thì sinh từng câu; kênh dùng `"per_line": false` kèm `profile`, xem mục 4. Có `profile` mà không đặt `per_line` false thì script in cảnh báo và không gửi `profile`.
 - Mỗi câu sinh `takes` take (mặc định 2), Whisper nghe từng take, take khớp `speak` hoặc `say` cao nhất thắng; trước khi so, số và viết tắt ở cả 2 phía đổi ra cách đọc (`spoken_vi.py`), nên Whisper chép "384.400 km" vẫn khớp `speak` "ba trăm tám mươi tư nghìn bốn trăm ki lô mét".
 - Mọi take dưới `min_heard` (mặc định 0,8) thì script sinh thêm, tổng tối đa `takes` + `retakes` (mặc định 2 + 2) take mỗi câu.
 - Take lưu ở `work/takes/gline-<key>-<n>.wav`, key băm từ model, giọng, style và chữ; sửa 1 câu chỉ sinh lại câu đó, chạy lại không tốn lần gọi nào.
@@ -55,7 +56,8 @@ Script `scripts/make_voice.py` đọc `<project>/script.json`, sinh giọng, cho
 |---|---|
 | `engine`, `model`, `language` | Engine, model TTS, mã ngôn ngữ |
 | `voice` | Giọng: 1 trong 30 giọng dựng sẵn như `Iapetus`, hoặc id của Extended Voice Library như `vi-vn-tutor-6`, xem mục 4b |
-| `style` | `speech_metadata.style` của mọi câu `gemini`; thiếu thì `language` `vi` dùng "calm documentary narrator, standard northern Vietnamese accent of Hanoi" |
+| `profile` | Khối `# AUDIO PROFILE` tới `#### TRANSCRIPT` đặt trước lời, gửi qua `generateContent`; chỉ dùng khi `per_line` false, xem mục 4 |
+| `style` | `speech_metadata.style` của mọi câu `gemini` khi không có `profile`; thiếu thì `language` `vi` dùng "calm documentary narrator, standard northern Vietnamese accent of Hanoi" |
 | `per_line`, `takes`, `retakes`, `min_heard` | Engine `gemini`: sinh từng câu, số take mỗi câu, số take thêm khi lệch, ngưỡng điểm Whisper |
 | `tempo` | Tăng tốc giữ cao độ, ví dụ `1.12`; dòng có `lang` giữ tốc độ gốc |
 | `gap` | Khoảng nghỉ sau mỗi dòng, giây |
@@ -70,7 +72,9 @@ Script `scripts/make_voice.py` đọc `<project>/script.json`, sinh giọng, cho
 ## 3. Viết cho máy đọc
 
 - Field `speak` viết số thành chữ: "1968" thành "một nghìn chín trăm sáu mươi tám"; field `say` giữ "1968" [`assets/templates/short-9x16/script.json`].
-- Thuật ngữ viết theo cách đọc: AWS thành `Ây-Đắp-Bờ-Liu-Ét`, Vercel thành `Vơ xeo`; phụ đề vẫn ghi `AWS`, `Vercel`.
+- Với `gemini` + `profile`, từ nước ngoài giữ đúng chính tả gốc trong `speak` ("Volkswagen", "wolves") và ghi cách đọc bản xứ ở dòng Pronunciation của `profile`. Không phiên âm ra âm tiết Việt: bản `chu-v-2` ngày 15/12/2026 viết "Phôn cờ", "uôn vờ", "nai vờ" và bị chê "phát âm tệ lắm".
+- Chỉ engine `edge` hay giọng không đọc được tiếng nước ngoài mới viết thuật ngữ theo cách đọc, như AWS thành `Ây-Đắp-Bờ-Liu-Ét`; phụ đề vẫn ghi `AWS`.
+- Tên chữ cái và âm của tiếng Việt viết bằng chữ Việt: "chữ vê", "vê kép", "ép", "âm phờ".
 - Tốc độ đọc của TTS không phải hằng số: cùng 1 kịch bản, cảnh nhiều chữ số đo 172,6 từ mỗi phút, cảnh ít chữ số 225,2 [live 08/09/2026, giọng Charon, đo bằng ffprobe].
 - Vì vậy không đặt độ dài cảnh theo số từ; sinh giọng trước, rồi đặt `data-start` của cảnh theo `work/voice.json`.
 - Người nói thật đạt 250 tới 295 âm tiết mỗi phút; giọng TTS của plugin đo 232 tới 238; muốn nhanh hơn thì ghi nhịp nhanh trong `style` hoặc tăng `tempo`.
@@ -78,7 +82,21 @@ Script `scripts/make_voice.py` đọc `<project>/script.json`, sinh giọng, cho
 
 ## 4. Style cho Gemini
 
-Gemini 3.8 TTS đọc nguyên văn mọi chữ trong `text`; chỉ dẫn áp cho cả lượt đọc đặt ở `speech_metadata.style`, và khối "Audio Profile", "Director's Notes" dài là nguyên nhân trôi giọng hay gặp nhất [https://ai.google.dev/gemini-api/docs/speech-generation, đọc 15/12/2026].
+Kênh dùng `profile` với 1 lần gọi `generateContent` cho cả bài, như video đã đăng `tieng-anh` và `chu-v` ngày 13/12/2026. Ngày 15/12/2026 người dùng so bản `chu-v-2` sinh từng câu qua Interactions API với 4 video trước và chê: "lỗi giọng đọc nhiều đấy, đặc biệt là khi để giọng Việt đọc các từ tiếng nước ngoài", "không giống như 4 video trước đó, không tự nhiên".
+
+```json
+{"engine": "gemini", "model": "gemini-3.8-flash-tts", "voice": "Iapetus", "per_line": false, "takes": 1, "tempo": 1.12,
+ "profile": "# AUDIO PROFILE: Minh\nA young male narrator from Hanoi ...\n## THE SCENE\n...\n### DIRECTOR'S NOTES\nStyle: ... Northern Vietnamese accent.\nPronunciation: German words in native German: Volkswagen /ˈfɔlksˌvaːɡn̩/ ...; English words in native British English: wolf, wolves ...\n#### TRANSCRIPT\n",
+ "lines": [{"say": "...", "speak": "Nhà máy Volkswagen nằm ở Wolfsburg, ..."}]}
+```
+
+- Request: `POST /v1beta/models/<model>:generateContent`, `contents[0].parts[0].text` = `profile` + các `speak` nối bằng xuống dòng, `generationConfig.responseModalities` `["AUDIO"]`, `speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName` [`make_voice.py` hàm `generate_request`; cách gọi của phiên Windows ngày 13/12/2026, `side-income/nguon/win-memory/tts-gemini-elevenlabs-composio.md`].
+- Audio nằm ở `candidates[0].content.parts[].inlineData`, PCM 16 bit 24 kHz [live 15/12/2026, project `chu-v-2`].
+- Bố cục 4 phần không bị đọc thành tiếng [`side-income/script/lam_giong.py` hàm `gemini_prompt`, thử 13/12/2026; Gemini nghe lại bản `chu-v-2` ngày 15/12/2026 trả `instruction_read_aloud` false].
+- Dòng Pronunciation kê từng từ nước ngoài kèm IPA, và cặp từ Việt dễ đọc lệch thanh, ví dụ "Vôn" và "Phôn" giữ thanh ngang: take đầu của `chu-v-2` đọc thành "Vốn", "Phốn" và "Volk" giọng Anh; take 2 sau khi ghi rõ thì đúng [Gemini nghe mù, 15/12/2026].
+- Kiểm từ nước ngoài bằng cách cho Gemini nghe mù: gửi audio, không gửi kịch bản, bảo chép đúng âm và cho IPA từng từ lạ. Khi gửi kèm kịch bản, Gemini chấm đúng cả những từ sai.
+
+Không có `profile` thì Gemini 3.8 TTS đọc nguyên văn mọi chữ trong `text` và chỉ dẫn đặt ở `speech_metadata.style` [https://ai.google.dev/gemini-api/docs/speech-generation, đọc 15/12/2026].
 
 ```json
 {"model": "gemini-3.8-flash-tts",
@@ -90,9 +108,8 @@ Gemini 3.8 TTS đọc nguyên văn mọi chữ trong `text`; chỉ dẫn áp cho
 
 - Audio nằm ở `steps[]` có `type` là `model_output`, phần `content[]` có `type` là `audio`, field `data` base64, `mime_type` `audio/wav` (PCM 16 bit, mono, 24 kHz) [live 15/12/2026].
 - Style viết ngắn, 1 câu: vai, giọng vùng miền, nhịp; dòng có `lang` tự nhận style "native <tiếng> speaker ... native <tiếng> pronunciation".
-- Field `profile` của project cũ (khối 4 phần `# AUDIO PROFILE` tới `#### TRANSCRIPT`, dùng với `generateContent` ở các bản trước) không còn được gửi; script in cảnh báo và dùng `style`.
 - Video `chu-v` có profile ghi "Northern Vietnamese accent" mà giọng vẫn chuyển sang giọng Nam từ câu nhắc "Sài Gòn" [`lessons.md` 14/12/2026].
-- Người dùng chốt cách làm "Gemini Iapetus, lọc từng câu" ngày 15/12/2026: nghe từng câu, câu lệch vùng miền thì sinh lại câu đó.
+- Người dùng chốt cách làm "Gemini Iapetus, lọc từng câu" sáng 15/12/2026; tối cùng ngày người dùng chê bản sinh từng câu là không tự nhiên, nên kênh quay về `profile` 1 lần gọi, và chỉ dùng từng câu khi bài có địa danh dễ kéo trôi giọng.
 - Chạy thử 15/12/2026 qua Composio, `gemini-3.8-flash-lite-tts`, 3 câu Việt giọng Iapetus và 1 câu `"Buenos días"` giọng `es-es-podcaster-7` có `slow_repeat` 0,75: Whisper chép đúng từng chữ cả 4 câu, kể cả câu "Hôm nay ta đi từ Hà Nội vào Sài Gòn." [live 15/12/2026, project thử của người giữ plugin].
 - Whisper không nghe ra vùng miền, nên lần chạy thử trên chưa chứng minh giọng giữ được giọng Bắc sau "Sài Gòn"; người dùng chưa nghe [chưa xác minh].
 

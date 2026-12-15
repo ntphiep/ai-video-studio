@@ -18,7 +18,14 @@ Usage:
 Engines:
   gemini  Gemini 3.8 TTS through the Interactions API (POST /v1beta/interactions): the text sent is exactly "speak",
           read verbatim, and the style goes to speech_metadata.style, never into the text (a prompt header in the text
-          is read aloud or makes the voice drift; "profile" of older projects is ignored with a warning).
+          is read aloud or makes the voice drift).
+          "profile" with per_line false: the method of the published videos (tieng-anh, chu-v, 13/12/2026), and the
+          one to use when the narration mixes Vietnamese with foreign words: one generateContent call
+          (POST /v1beta/models/<model>:generateContent) reads profile + every "speak" line as one text. The profile is
+          the AUDIO PROFILE / THE SCENE / DIRECTOR'S NOTES / TRANSCRIPT header of the Gemini speech guide; it is not
+          read aloud in that layout (tested 13/12/2026), and its Pronunciation note makes the one Vietnamese voice say
+          foreign words natively. Write foreign words in their own spelling in "speak", never as Vietnamese syllables
+          ("Volkswagen", not "Phôn xờ va gần"): a Vietnamese spelling makes the voice read Vietnamese syllables.
           per_line true (default): one call per line, same voice and same style on every line, "takes" takes per
           line; the take whose Whisper transcript is closest to "speak" or "say" wins (numbers and abbreviations
           spoken out on both sides, see spoken_vi.py); when every take scores under
@@ -70,6 +77,14 @@ LANG_NAMES = {"de": "German", "en": "English", "es": "Spanish", "fr": "French", 
 INTERACTIONS = "https://generativelanguage.googleapis.com/v1beta/interactions"  # Gemini 3.8 TTS endpoint
 # speech_metadata.style of a narration line when script.json has no "style", by script language
 STYLES = {"vi": "calm documentary narrator, standard northern Vietnamese accent of Hanoi"}
+# "profile" of a new gemini project (per_line false), by script language: the header of the published videos (13/12/2026);
+# fill the Pronunciation line with every foreign word of the script and its native reading
+PROFILES = {"vi": "# AUDIO PROFILE: Minh\nA young male narrator from Hanoi who hosts a language-history channel on TikTok and "
+                  "YouTube Shorts.\n## THE SCENE\nRecording a vertical video voice-over in a quiet studio. He loves this "
+                  "story and tells it to a friend.\n### DIRECTOR'S NOTES\nStyle: curious, playful, confident storyteller; "
+                  "brisk pace, short natural pauses between sentences, a little punch on the twist lines. Northern "
+                  "Vietnamese accent.\nPronunciation: every non-Vietnamese word in its own native language.\n"
+                  "#### TRANSCRIPT\n"}
 MAX_WAIT = 120              # a 429 that asks to wait longer is a daily quota: stop instead of sleeping
 
 
@@ -175,9 +190,14 @@ def align_lines(lines, words):
 
 
 def gemini_prompt(s):
-    """per_line false: the whole script as one text, read verbatim, with the script style."""
+    """per_line false: the whole script as one text. With "profile" the text is profile + lines and there is no style
+    (generateContent); without it the text is read verbatim with the script style (Interactions API)."""
     text = "\n".join(L["speak"] for L in s["lines"])
-    model, style = s.get("model", TTS), script_style(s)
+    model = s.get("model", TTS)
+    if "profile" in s:
+        text = s["profile"] + text
+        return model, text, None, hashlib.sha1(json.dumps(["g", model, s["voice"], text]).encode()).hexdigest()[:12]
+    style = script_style(s)
     return model, text, style, hashlib.sha1(json.dumps(["i", model, s["voice"], style, text]).encode()).hexdigest()[:12]
 
 
@@ -327,16 +347,36 @@ def tts_request(model, voice, text, style):
             "generation_config": {"speech_config": [{"voice": voice}]}}
 
 
-def gemini_call(model, voice, text, style, tr, out):
-    """One take through the Interactions API, saved as a WAV at out (renamed into place only when complete)."""
-    resp = api_json(tr, "POST", INTERACTIONS, tts_request(model, voice, text, style))
-    audio = [c for st in resp.get("steps") or [] if st.get("type") == "model_output"
-             for c in st.get("content") or [] if c.get("type") == "audio" and c.get("data")]
+def generate_request(voice, text):
+    """Body of POST /v1beta/models/<model>:generateContent for one take of a profile script."""
+    return {"contents": [{"parts": [{"text": text}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"],
+                                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
+
+
+def generate_url(model):
+    return f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+
+
+def gemini_call(model, voice, text, style, tr, out, generate=False):
+    """One take, saved as a WAV at out (renamed into place only when complete): through the Interactions API, or with
+    generate=True through generateContent (a profile script)."""
+    if generate:
+        resp = api_json(tr, "POST", generate_url(model), generate_request(voice, text))
+        audio = [{"data": p["inlineData"]["data"], "mime_type": p["inlineData"].get("mimeType", "audio/L16;rate=24000")}
+                 for c in resp.get("candidates") or [] for p in (c.get("content") or {}).get("parts") or []
+                 if (p.get("inlineData") or {}).get("data")]
+        status = (resp.get("candidates") or [{}])[0].get("finishReason")
+    else:
+        resp = api_json(tr, "POST", INTERACTIONS, tts_request(model, voice, text, style))
+        audio = [c for st in resp.get("steps") or [] if st.get("type") == "model_output"
+                 for c in st.get("content") or [] if c.get("type") == "audio" and c.get("data")]
+        status = resp.get("status")
     if not audio:
-        raise GeminiError(f"no audio in the answer, status {resp.get('status')}")
+        raise GeminiError(f"no audio in the answer, status {status}")
     data, mime = base64.b64decode(audio[0]["data"]), audio[0].get("mime_type", "audio/wav")
     part_file = out.with_suffix(".part")
-    if "wav" in mime:
+    if "wav" in mime.lower():
         part_file.write_bytes(data)
     else:  # raw PCM, for example audio/l16;rate=24000
         rate = re.search(r"rate=(\d+)", mime)
@@ -594,9 +634,10 @@ def read_script(d):
     s = json.loads(f.read_text(encoding="utf-8"))
     for L in s.get("lines", []):
         L.setdefault("speak", L.get("say", ""))  # the TTS reads "speak", or "say" when the line has no "speak"
-    if s.get("engine", "gemini") == "gemini" and ("profile" in s or any("profile" in L for L in s.get("lines", []))):
-        print('warning: "profile" is no longer sent: Gemini 3.8 TTS reads every character of the text, so a prompt '
-              'header would be read aloud. Put a short "style" in script.json (or on a line) instead.', flush=True)
+    if s.get("engine", "gemini") == "gemini" and s.get("per_line", True) and (
+            "profile" in s or any("profile" in L for L in s.get("lines", []))):
+        print('warning: "profile" is sent only with "per_line": false (one generateContent call for the whole '
+              'script); per line, the text is read verbatim with "style".', flush=True)
     return s
 
 
@@ -620,15 +661,18 @@ def main(d, takes, wmodel, check_accent=False):
         if not raw and (tr := lazy_transport()()):
             try:
                 for i in range(1, takes + 1):
-                    gemini_call(model, s["voice"], text, style, tr, tdir / f"gemini-{key}-{i}.wav")
+                    gemini_call(model, s["voice"], text, style, tr, tdir / f"gemini-{key}-{i}.wav",
+                                generate="profile" in s)
             except GeminiError as e:
                 failed = str(e)
             raw = sorted(tdir.glob(f"gemini-{key}-*.wav"))
         if not raw:
-            (tdir / f"gemini-{key}.request.json").write_text(json.dumps(
-                tts_request(model, s["voice"], text, style), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            body = generate_request(s["voice"], text) if "profile" in s else tts_request(model, s["voice"], text, style)
+            (tdir / f"gemini-{key}.request.json").write_text(json.dumps(body, ensure_ascii=False, indent=1) + "\n",
+                                                            encoding="utf-8")
             why = f"the Gemini API call failed ({failed})" if failed else "no transport to the Gemini API"
-            sys.exit(f"no Gemini take, {why}: POST work/takes/gemini-{key}.request.json to {INTERACTIONS} and save "
+            url = generate_url(model) if "profile" in s else INTERACTIONS
+            sys.exit(f"no Gemini take, {why}: POST work/takes/gemini-{key}.request.json to {url} and save "
                      f"the decoded audio as work/takes/gemini-{key}-1.wav (more takes: -2, -3)")
         a, lines, words, sc = continuous(d, s, whisper(wmodel), raw, lang)
     elif engine == "file":
@@ -696,7 +740,16 @@ def selftest():
                                              encoding="utf-8")
         with redirect_stdout(io.StringIO()) as said:
             s = read_script(t)
-        assert s["lines"][0]["speak"] == "Một." and '"profile" is no longer sent' in said.getvalue(), said.getvalue()
+        assert s["lines"][0]["speak"] == "Một." and '"profile" is sent only' in said.getvalue(), said.getvalue()
+        (Path(t) / "script.json").write_text(json.dumps({"profile": "# P\n", "per_line": False,
+                                                         "lines": [{"say": "Một."}]}), encoding="utf-8")
+        with redirect_stdout(io.StringIO()) as said:
+            s = read_script(t)
+        assert said.getvalue() == "", said.getvalue()
+        model, text, style, key = gemini_prompt({**s, "voice": "Iapetus"})
+        assert text == "# P\nMột." and style is None and len(key) == 12, (text, style)
+        b = generate_request("Iapetus", text)
+        assert b["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == "Iapetus"
     print("make_voice selftest ok")
 
 
@@ -749,6 +802,12 @@ def selftest_gemini_call():
                  "annotations": [{"type": "speech_metadata", "style": "calm narrator"}]}]}],
                 "response_format": {"type": "audio"},
                 "generation_config": {"speech_config": [{"voice": "Iapetus"}]}}, body
+            # a profile script: generateContent, PCM answer in candidates[].content.parts[].inlineData
+            serve({"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": "audio/L16;codec=pcm;rate=24000",
+                                                                          "data": base64.b64encode(b"pcm").decode()}}]}}]})
+            gemini_call("m-tts", "Iapetus", "# P\nXin chào", None, key, out, generate=True)
+            assert calls[-1][0] == generate_url("m-tts") and calls[-1][3] == generate_request("Iapetus", "# P\nXin chào")
+            assert out.read_bytes() == b"RIFFconverted" and ff_args[-1][3] == "24000", ff_args[-1]
             serve(interaction())
             gemini_call("m", "v", "Xin chào", "", key, out)  # no style: no annotations, the text alone
             assert calls[-1][3]["input"][0]["content"][0] == {"type": "text", "text": "Xin chào"}, calls[-1]

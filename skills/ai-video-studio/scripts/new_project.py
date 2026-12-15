@@ -11,7 +11,7 @@ Copies the template into <project dir> (which must be missing or empty), then ad
   assets/kit/...          the whole ../assets/kit/ folder (kit.js, sfx/, music/, whatever it holds)
   script.json             starter voice lines in the schema make_voice.py and captions_hf.py read, when the template
                           has none; --engine, --voice and --lang given on the command line override the template's
-                          script.json (gemini also gets the model of config.py TTS and the default style of the language)
+                          script.json (gemini also gets the model of config.py TTS and the default profile of the language)
   meta.json               {"title", "template", "width", "height", "created", "plugin"}
   work/                   make_voice.py writes voice.wav and voice.json here
   assets/vendor/gsap.min.js  GSAP, so a render works offline: index.html then loads it instead of the CDN copy.
@@ -58,8 +58,8 @@ STARTER_LINES = [
 
 def voice_settings(s, engine=None, voice=None, lang=None):
     """s (a script.json dict) with the command-line flags applied; a flag left out keeps what s has. A new engine brings
-    its default voice unless --voice is given. A new engine or language resets the style: gemini gets the default style
-    of the language and the TTS model of config.py; edge and file drop model and style."""
+    its default voice unless --voice is given. A new engine or language resets the voice notes: gemini gets the default
+    profile of the language (per_line false) or its style, and the TTS model of config.py; edge and file drop them."""
     old_engine, old_lang = s.get("engine", "gemini"), s.get("language", "vi")
     e, lg = engine or old_engine, lang or old_lang
     head = {k: v for k, v in s.items() if k != "lines"}
@@ -74,13 +74,18 @@ def voice_settings(s, engine=None, voice=None, lang=None):
         if e != old_engine or not head.get("model"):
             head["model"] = tts_model()
         if e != old_engine or lg != old_lang:
-            from make_voice import STYLES  # speech_metadata style; Gemini 3.8 TTS reads the text verbatim
-            head.pop("style", None)
-            if STYLES.get(lg):
+            # the channel default: a profile read in one generateContent call (make_voice.py PROFILES), else a style
+            from make_voice import PROFILES, STYLES
+            for k in ("style", "profile", "per_line", "takes"):
+                head.pop(k, None)
+            if PROFILES.get(lg):
+                head.update(profile=PROFILES[lg], per_line=False, takes=1)
+            elif STYLES.get(lg):
                 head["style"] = STYLES[lg]
     else:
-        head.pop("model", None), head.pop("style", None)
-    order = ["engine", "language", "voice", "model", "style"]
+        for k in ("model", "style", "profile", "per_line", "takes"):
+            head.pop(k, None)
+    order = ["engine", "language", "voice", "model", "style", "profile", "per_line", "takes"]
     out = {k: head[k] for k in order if k in head}
     out.update({k: v for k, v in head.items() if k not in out})
     if "lines" in s:
@@ -223,18 +228,19 @@ def selftest():
         assert "kich-ban.json" in err.getvalue() and (t / "p5" / "script.json").exists(), err.getvalue()
         p2 = json.loads((t / "p2" / "script.json").read_text(encoding="utf-8"))  # the flag overrides the template
         assert p2 == {"engine": "gemini", "language": "vi", "voice": "Iapetus", "model": tts_model(),
-                      "style": p2.get("style"), "gap": 0.3, "lines": [{"say": "A.", "scene": "p1"}]} and p2["style"], p2
+                      "profile": p2.get("profile"), "per_line": False, "takes": 1, "gap": 0.3,
+                      "lines": [{"say": "A.", "scene": "p1"}]} and "#### TRANSCRIPT" in p2["profile"], p2
         create("slideshow", t / "p6", root=root, skill=skill, gsap=False)  # no flag: script.json as shipped
         assert json.loads((t / "p6" / "script.json").read_text(encoding="utf-8"))["engine"] == "edge"
         create("slideshow", t / "p7", engine="gemini", voice="vi-vn-tutor-6", root=root, skill=skill, gsap=False)
         assert json.loads((t / "p7" / "script.json").read_text(encoding="utf-8"))["voice"] == "vi-vn-tutor-6"
         back = voice_settings(p2, "edge")
-        assert back["voice"] == "vi-VN-HoaiMyNeural" and "model" not in back and "style" not in back, back
+        assert back["voice"] == "vi-VN-HoaiMyNeural" and "model" not in back and "profile" not in back, back
         en = voice_settings(p2, lang="en")
-        assert en["language"] == "en" and "style" not in en and en["voice"] == "Iapetus", en  # no default English style
-        assert voice_settings(p2, voice="Kore")["style"] == p2["style"]  # a new voice keeps the style
+        assert en["language"] == "en" and "style" not in en and "profile" not in en and en["voice"] == "Iapetus", en
+        assert voice_settings(p2, voice="Kore")["profile"] == p2["profile"]  # a new voice keeps the profile
         g = starter_script("gemini", None, "vi")
-        assert g["voice"] == "Iapetus" and g["model"] == tts_model() and g["style"], g
+        assert g["voice"] == "Iapetus" and g["model"] == tts_model() and g["profile"] and g["per_line"] is False, g
         assert "voice" not in starter_script("file", None, "vi")
 
         for bad in (lambda: create("short-9x16", t / "p1", root=root, skill=skill, gsap=False),     # not empty

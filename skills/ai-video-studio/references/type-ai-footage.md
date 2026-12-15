@@ -100,7 +100,7 @@ Base URL là `https://generativelanguage.googleapis.com/v1beta`; Google chạy 3
 | Veo 3.1 | `models/<model>:predictLongRunning`, poll `GET /<name>` tới `done` | `scripts/generate_video.py --model fast` |
 | Omni | `POST /interactions`, field snake_case | `scripts/generate_video.py` |
 | Nano Banana | `models/<model>:generateContent`, `responseModalities: ["IMAGE"]` | `scripts/generate_image.py` |
-| TTS (Gemini 3.8) | `POST /interactions`, style ở `speech_metadata`; `GET /voices` liệt kê giọng | `scripts/make_voice.py`, `scripts/list_voices.py` |
+| TTS (Gemini 3.8) | `POST /models/<model>:generateContent` với `profile` (kênh dùng), hoặc `POST /interactions` với style ở `speech_metadata`; `GET /voices` liệt kê giọng | `scripts/make_voice.py`, `scripts/list_voices.py` |
 | Ảnh nháp miễn phí | Cloudflare Workers AI FLUX.1 schnell, 10.000 Neuron mỗi ngày | `scripts/generate_image_cf.py` |
 | B-roll stock | Pexels, dùng thương mại không bắt buộc ghi công | `scripts/fetch_stock.py` |
 

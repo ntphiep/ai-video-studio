@@ -6,13 +6,13 @@ File `references/craft.md` gom luật về kịch bản, hình, chuyển động
 **Mục lục** (số dòng để đọc thẳng đúng đoạn, không cần nạp cả file)
 
 - 1. Kịch bản và hook, dòng 18
-- 2. Hình: xấu và tốt, dòng 37
-- 3. Chuyển động, dòng 54
-- 4. Ngưỡng đo, dòng 73
-- 5. Checklist tự soát trước bàn giao, dòng 86
-- 6. Âm thanh, dòng 97
-- 7. Học style từ video mẫu, dòng 115
-- 8. Vòng duyệt để sửa rẻ, dòng 126
+- 2. Hình: xấu và tốt, dòng 40
+- 3. Chuyển động, dòng 57
+- 4. Ngưỡng đo, dòng 76
+- 5. Checklist tự soát trước bàn giao, dòng 89
+- 6. Âm thanh, dòng 100
+- 7. Học style từ video mẫu, dòng 118
+- 8. Vòng duyệt để sửa rẻ, dòng 129
 
 <!-- MUCLUC:KET-THUC -->
 ## 1. Kịch bản và hook

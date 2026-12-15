@@ -68,7 +68,7 @@ Script chạy bằng Python của venv: `~/.ai-video-studio/venv/bin/python` tr�
 | `scripts/setup.py`, `scripts/doctor.py` | Máy mới: tạo venv, cài 4 skill HyperFrames, báo thiếu gì |
 | `scripts/new_project.py <template> <dir> [--engine gemini --voice Iapetus]` | Tạo project từ template, kèm font, kit, GSAP, `script.json` mẫu; cờ giọng thay giọng của template |
 | `scripts/grab_web.py <dir>` | Chụp đoạn văn của website thật theo `web.json`, kèm vị trí cụm từ cần tô |
-| `scripts/make_voice.py <dir> [--check-accent]` | Sinh giọng từ `script.json` (Gemini 3.8 TTS qua Interactions API, từng câu, style ở `speech_metadata`; gọi bằng key, không có key thì qua Composio), ra `work/voice.wav` và `work/voice.json` có mốc từng từ; `--check-accent` xuất file nghe từng câu |
+| `scripts/make_voice.py <dir> [--check-accent]` | Sinh giọng từ `script.json` (Gemini 3.8 TTS; kênh dùng `profile` + `per_line` false, 1 lần gọi `generateContent` cho cả bài, từ nước ngoài giữ chính tả gốc; không có `profile` thì từng câu qua Interactions API; gọi bằng key, không có key thì qua Composio), ra `work/voice.wav` và `work/voice.json` có mốc từng từ; `--check-accent` xuất file nghe từng câu |
 | `scripts/list_voices.py --lang vi-VN [--gender] [--pitch] [--sample "câu"]` | Liệt kê giọng Gemini trong Extended Voice Library; `--sample` sinh mỗi giọng 1 file nghe thử, tốn 1 lần gọi mỗi giọng |
 | `scripts/captions_hf.py <dir>` | Phụ đề tô từng từ, và đặt giờ cảnh, root, clip `data-kit-full`, SFX theo `work/voice.json` |
 | `scripts/hf.py <dir> check --json`, `snapshot`, `render` | CLI HyperFrames bản ghim, chạy trong project, tắt telemetry; chạy được ở mọi shell |

@@ -7,12 +7,12 @@ Loại này sinh cảnh quay hoặc ảnh bằng model của Google, rồi ghép
 
 - 1. Nhãn AI bắt buộc, dòng 18
 - 2. Model và giá credit, dòng 28
-- 3. Model nào làm được chế độ nào, dòng 47
-- 4. Giới hạn cứng, dòng 62
-- 5. Luật khi sinh clip, dòng 77
-- 6. Gọi qua API, dòng 88
-- 7. Viết prompt, dòng 108
-- 8. Giữ nhân vật và style qua nhiều clip, dòng 118
+- 3. Model nào làm được chế độ nào, dòng 52
+- 4. Giới hạn cứng, dòng 68
+- 5. Luật khi sinh clip, dòng 83
+- 6. Gọi qua API, dòng 94
+- 7. Viết prompt, dòng 114
+- 8. Giữ nhân vật và style qua nhiều clip, dòng 124
 
 <!-- MUCLUC:KET-THUC -->
 ## 1. Nhãn AI bắt buộc
@@ -29,35 +29,41 @@ Video có cảnh AI trông thật thì ghi `ai_generated: true` trong `ban-giao.
 
 Credit đọc ở nhãn `Generating will use N credits` của panel cài đặt trước khi bấm sinh; trang `one.google.com/ai/activity` hiện `AI credits: 0` nên không dùng làm số dư [live 08/09/2026].
 
-| Model | Credit gói Pro | Dùng cho |
-|---|---|---|
-| Gemini Omni Flash 360p, 4/6/8/10 giây | 4, 5, 6, 7 | Nháp rẻ nhất, chọn được độ phân giải và thời lượng |
-| Gemini Omni Flash 720p, 4/6/8/10 giây | 7, 10, 12, 15 | Bản dùng thật |
-| Veo 3.1 Lite | 10 | Thử nhiều hướng; model duy nhất nối dài được trong Flow |
-| Veo 3.1 Fast | 20 | Sản xuất hằng ngày |
-| Veo 3.1 Quality | 100 | Bản final, chỉ 8 giây |
-| Omni sửa video | 40 | Đắt hơn sinh mới 1 clip 10 giây 720p |
-| Upscale 1080p, 4K | miễn phí; 50 credit và chỉ gói Ultra | Nâng clip sau khi sinh |
-| Ảnh Nano Banana 2, Nano Banana Pro | nhãn hiện 0 credit | chưa đo độc lập [chưa xác minh] |
+Từ 15/12/2026 menu model video trong Flow chỉ còn 2 model `Omni 1.2 Flash` và `Veo 3.1 - Lite` [live 15/12/2026]; Veo 3.1 Fast, Veo 3.1 Quality và Omni Flash 1.1 không còn trong menu và trong trang credit.
 
-- Bảng Omni và Veo đo live 06/09/2026 trên gói Pro, khớp bảng chính thức https://support.google.com/flow/answer/16526234.
-- Gói Pro có 1.000 credit mỗi tháng; Free 50 credit mỗi ngày, không cộng dồn [doc Google, đọc 06/09/2026].
-- Clip rẻ nhất là Omni 360p 4 giây, 4 credit.
+| Model | Credit | Dùng cho |
+|---|---|---|
+| Omni Flash 1.2 360p, 3 tới 10 giây | 1 credit mỗi giây | Nháp rẻ nhất, chọn được độ phân giải và thời lượng |
+| Omni Flash 1.2 720p, 3 tới 10 giây | 3 credit mỗi giây; đo live 3 giây 9 credit, 4 giây 12 credit | Bản dùng thật |
+| Omni Flash 1.2, giây 11 tới 15 | 360p 2, 720p 6 credit mỗi giây thêm; chỉ gói Plus, Pro, Ultra | Clip dài 1 cảnh |
+| Omni sửa video | cùng giá sinh mới theo giây | Sửa clip tối đa 10 giây (15 giây với gói trả phí) |
+| Omni Extend 3 tới 10 giây | 360p 1, 720p 3 credit mỗi giây thêm; chỉ gói trả phí | Nối dài clip |
+| Veo 3.1 Lite 720p, 4/6/8 giây | 10 credit; gói Ultra 5 | Thử hướng khác; panel Flow không có ô thời lượng, sinh ra 8 giây [live 15/12/2026] |
+| Upscale lên 720p hoặc 1080p | 0 credit tới 10 giây, rồi 1 credit mỗi giây thêm; chỉ gói trả phí | Nâng clip sau khi sinh |
+| Upscale 4K | 50 credit tới 10 giây; chỉ gói Ultra | Nâng clip sau khi sinh |
+| Ảnh Nano Banana 3 | nhãn hiện 0 credit trên tài khoản Free [live 15/12/2026]; Nano Banana 2.1 và 2 Lite chưa đo | Nano Banana Pro chỉ còn cho gói Ultra và ngừng ngày 22/12/2026 [https://support.google.com/flow/answer/16352836] |
+
+- Bảng giá đọc ở https://support.google.com/flow/answer/16526234 ngày 15/12/2026; số đo live cùng ngày trên tài khoản Free.
+- Mọi tài khoản có 50 credit mỗi ngày, không cộng dồn; gói Plus thêm 200, Pro thêm 1.000, Ultra $100 thêm 10.000, Ultra $200 thêm 25.000 credit mỗi tháng [cùng trang, 15/12/2026].
+- Tài khoản không trả phí có thể không sinh được video trong giờ cao điểm, khoảng 14:00 tới 17:00 UTC [cùng trang].
+- Số dư credit xem ở menu avatar trên trang Flow, ví dụ `50 Google Flow credits` [live 15/12/2026].
+- Clip rẻ nhất là Omni 360p 3 giây, 3 credit.
 
 ## 3. Model nào làm được chế độ nào
 
-Nguồn https://support.google.com/flow/answer/16352836, đọc 08/09/2026.
+Nguồn https://support.google.com/flow/answer/16352836, đọc 15/12/2026.
 
-| Chế độ | Veo 3.1 Lite | Veo 3.1 Fast | Veo 3.1 Quality | Omni Flash |
-|---|---|---|---|---|
-| Text to Video, Frames to Video | 4, 6, 8 giây | 4, 6, 8 giây | 4, 6, 8 giây | 4 tới 10 giây |
-| Ingredients to Video | chỉ 8 giây | chỉ 8 giây | không | 4 tới 10 giây |
-| Extend | 8 giây mỗi lần | không | không | "Coming Soon" |
-| Sửa video có sẵn | không | không | không | video tối đa 10 giây |
+| Chế độ | Veo 3.1 Lite | Omni Flash 1.2, không trả phí | Omni Flash 1.2, gói Plus, Pro, Ultra |
+|---|---|---|---|
+| Text to Video | 4, 6, 8 giây | 3 tới 10 giây | 3 tới 15 giây |
+| Frames to Video | khung đầu, hoặc khung đầu và cuối; 4, 6, 8 giây | 3 tới 10 giây, chỉ bản web | 3 tới 15 giây, chỉ bản web |
+| Ingredients to Video | chỉ 8 giây | 3 tới 10 giây | 3 tới 15 giây |
+| Sửa video có sẵn | không | 3 tới 10 giây | 3 tới 15 giây |
+| Extend | không | không | 3 tới 10 giây mỗi lần, chỉ bản web |
 
-- Muốn 1 cảnh dài không cắt bằng Veo trong Flow thì sinh bằng Lite từ đầu; nút `Extend (Veo 3.1 - Lite)` nằm trong menu của nút `Add clip` ở timeline.
-- Veo 3.1 Quality không nhận Ingredients, nên chốt nhân vật bằng Lite hoặc Fast trước.
-- Trong Flow không chọn được thời lượng và độ phân giải của Veo; chỉ Omni có 2 ô này.
+- Ô `Start` và `End` của chế độ Frames nhận khung đầu và khung cuối cho cả Omni 1.2 Flash [live 15/12/2026].
+- Trong Flow chỉ Omni có ô độ phân giải (360p, 720p) và thanh `Length`; Veo 3.1 Lite không có 2 ô này [live 15/12/2026].
+- Thanh nhập prompt mặc định bật `Flow agent`; bấm nút `Flow agent` để tắt agent thì mới hiện `Settings trigger` với tab Image, Video, Frames, Ingredients [live 15/12/2026].
 
 ## 4. Giới hạn cứng
 
@@ -69,7 +75,7 @@ Nguồn https://support.google.com/flow/answer/16352836, đọc 08/09/2026.
 | Video tải lên Flow | `.mov`, `.mp4`, `.avi`, `.wmv`; tối đa 60 giây, 1 GB | https://support.google.com/flow/answer/16935718 |
 | Thoại trong 1 clip | khoảng 10 giây, 2 dòng | xfLoVaQxvv8 (mã b22), chưa tự đo |
 | Sửa liên tiếp | khoảng 4 lượt, từ lượt 5 nhân vật trôi | jxp.com 21/05/2026, chưa tự đo |
-| Watermark | bắt buộc watermark hiển thị ở Việt Nam, góc dưới phải | https://support.google.com/flow/answer/16353333; live 06/09/2026 |
+| Watermark | bắt buộc watermark hiển thị ở Việt Nam, góc dưới phải; menu avatar ghi "Visible watermarking is required in your region" | https://support.google.com/flow/answer/16353333; live 06/09/2026 và 15/12/2026 |
 
 - Tin tắt được watermark hiển thị từ 14/08/2026 là nguồn bên thứ ba [chưa xác minh]; SynthID vô hình và metadata C2PA vẫn còn.
 - Crop hay đặt chữ thì chừa góc dưới phải; cắt trúng watermark không phải cách gỡ hợp lệ.

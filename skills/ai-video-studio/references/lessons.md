@@ -32,6 +32,8 @@ Mỗi dòng là 1 lời chê thật, chép nguyên văn kèm ngày, và luật r
 | 12/12/2026 | "ưu tiên cái "thật" như ảnh thật, bài viết thât, video thật ....." | Nhắc tới thứ gì thì hiện chính thứ đó: website thật chụp bằng `grab_web.py`, ảnh gốc, scan tài liệu | Mỗi khẳng định trên màn hình có nguồn trong `nguon.md` của project |
 | 13/12/2026 | "mấy cái đo vừa tốn toke vừa nghèo chuyển động, audio thì không đồng nhất." | Dùng kit chung `assets/kit/kit.js` thay vì viết animation mới mỗi video; cả video 1 mức to -14 LUFS (Loudness Units Full Scale, đơn vị đo độ to theo tai người) | `edit_video.py loudness`; số LUFS trong bàn giao |
 | 13/12/2026 | "hạn chế tối đa cái dấu . này, ở mọi chỗ từ hình ảnh, video, text .... .nó AI slop lắm, nó như cái dấu [gạch ngang dài] hồi xưa AI hay dùng ấy" | Cấm dấu chấm giữa U+00B7 và gạch ngang dài U+2014 ở chữ trên hình, phụ đề, mô tả, tên file | `grep -rnP '\x{00B7}\|\x{2014}'` trên project ra rỗng |
+| 15/12/2026 | "mà tôi không quan tâm [logo là nhãn hiệu]????? bắt buộc luôn luôn phải có những thứ "thật", tôi không muốn nó chỉ là đống AI gen slop, bắt bụôc phải có những thành phần thật" | Video nhắc thương hiệu, sản phẩm, nơi chốn hay tài liệu nào thì hiện logo chính thức, ảnh thật, scan thật hay bản ghi thật của chính thứ đó; không né logo vì là nhãn hiệu | Mỗi trạm trong kịch bản có ít nhất 1 thành phần thật ghi trong `nguon.md` |
+| 15/12/2026 | "motion graphic, transition ..... tôi cần thực sự sáng tạo hơn, cuốn hút bắt mắt" | Trước khi dựng, nghiên cứu chuyển động của video mẫu mới nhất và đưa demo chuyển cảnh cho người dùng duyệt | Bàn giao có link demo người dùng đã duyệt |
 
 ## Nội dung và sự thật
 

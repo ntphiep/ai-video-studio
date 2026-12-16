@@ -73,6 +73,7 @@ Script chạy bằng Python của venv: `~/.ai-video-studio/venv/bin/python` tr�
 | `scripts/captions_hf.py <dir>` | Phụ đề tô từng từ, và đặt giờ cảnh, root, clip `data-kit-full`, SFX theo `work/voice.json` |
 | `scripts/hf.py <dir> check --json`, `snapshot`, `render` | CLI HyperFrames bản ghim, chạy trong project, tắt telemetry; chạy được ở mọi shell |
 | `scripts/edit_video.py transcribe\|subs\|reframe\|loudness\|join\|cover` | Edit video có sẵn |
+| `scripts/ask_video.py craft <url> [...] --out <folder>` | Gemini xem video YouTube công khai qua URL rồi ghi nhận xét có mốc giây; không tải về; thêm `tutorial` cho video hướng dẫn, `ask --prompt` cho câu hỏi riêng |
 | `scripts/measure_video.py <video> <out> --sheet <sheet.jpg>` | Đo cắt cảnh, đứng hình, độ to, khoảng lặng, tốc độ nói; ảnh ghép 30 khung |
 | `scripts/generate_video.py`, `scripts/generate_image.py` | Veo, Omni, Nano Banana qua Gemini API; tốn tiền |
 | `scripts/generate_image_cf.py`, `scripts/fetch_stock.py` | Ảnh nháp miễn phí qua Cloudflare; B-roll Pexels |

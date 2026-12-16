@@ -6,13 +6,13 @@ File `references/craft.md` gom luật về kịch bản, hình, chuyển động
 **Mục lục** (số dòng để đọc thẳng đúng đoạn, không cần nạp cả file)
 
 - 1. Kịch bản và hook, dòng 18
-- 2. Hình: xấu và tốt, dòng 41
-- 3. Chuyển động, dòng 58
-- 4. Ngưỡng đo, dòng 78
-- 5. Checklist tự soát trước bàn giao, dòng 92
-- 6. Âm thanh, dòng 103
-- 7. Học style từ video mẫu, dòng 122
-- 8. Vòng duyệt để sửa rẻ, dòng 133
+- 2. Hình: xấu và tốt, dòng 42
+- 3. Chuyển động, dòng 59
+- 4. Ngưỡng đo, dòng 79
+- 5. Checklist tự soát trước bàn giao, dòng 93
+- 6. Âm thanh, dòng 104
+- 7. Học style từ video mẫu, dòng 123
+- 8. Vòng duyệt để sửa rẻ, dòng 134
 
 <!-- MUCLUC:KET-THUC -->
 ## 1. Kịch bản và hook
@@ -36,6 +36,7 @@ Hook là 3 giây đầu, quyết định người xem lướt qua hay ở lại.
 - Field `speak` viết theo cách đọc, số thành chữ và viết tắt thành âm; field `say` giữ chữ gốc cho phụ đề. Chi tiết ở `voice.md` mục 3.
 - Đếm từ theo cảnh: short 30 giây khoảng 15 từ mỗi cảnh, 76 từ cả bài, để lời không chồng lên cảnh sau [kgycqNmuw30 t=420-450s].
 - Video dài mở 1 câu hỏi mới mỗi 60 tới 90 giây, trước khi trả lời xong câu cũ [DiZnbihU4NM t=360-390s].
+- Giọng phục dựng hay tiếng nước ngoài luôn có chữ đồng bộ trên hình: 6 trên 6 video ngôn ngữ nhiều view làm vậy [WeW1eV7Oc5A t=200s, RPlaN1EB7gA t=1008s]. Đoạn phân loại, bảng âm dài 30 tới 90 giây là chỗ tụt; cắt ngắn hoặc cho người xem đọc theo [Gemini nhận xét, 16/12/2026].
 - Viết 10 câu mở rồi giữ câu hay nhất trước khi dựng; chép cách edit của người khác không cứu được câu mở dở [7718138925432294678 t=6-22s].
 
 ## 2. Hình: xấu và tốt

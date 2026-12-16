@@ -8,10 +8,10 @@ Mọi loại video đi qua 9 bước dưới, theo đúng thứ tự. Bước n�
 - 1. Chọn loại video, dòng 17
 - 2. 9 bước, dòng 28
 - 3. Câu hỏi bắt buộc ở bước 2, dòng 42
-- 4. Lệnh mẫu cho 1 short, dòng 59
-- 5. Bàn giao, dòng 87
-- 6. Giữ token thấp, dòng 101
-- 7. Khi người dùng chê, dòng 111
+- 4. Lệnh mẫu cho 1 short, dòng 60
+- 5. Bàn giao, dòng 88
+- 6. Giữ token thấp, dòng 102
+- 7. Khi người dùng chê, dòng 112
 
 <!-- MUCLUC:KET-THUC -->
 ## 1. Chọn loại video
@@ -51,6 +51,7 @@ Một video có thể trộn loại: short giải thích chèn 2 cảnh quay AI 
 | Độ dài và tỉ lệ | 40 tới 60 giây 9:16; 3 tới 8 phút 16:9 | 45 giây 9:16 |
 | Nguồn hình | ảnh public domain, chụp website, cảnh quay AI | public domain trước |
 
+- Thử style mới: viết 1 trang style có bảng giây, luật hình, danh sách lỗi; giao `agy` (Gemini, hạn mức riêng) dựng demo 8 tới 20 giây, rồi 1 lượt phê bình riêng đếm lỗi và sửa [JmR5zS42Bt8 t=870s, 1110s].
 - Video dài, bước 3: lấy field `heatmap` của 3 video cùng ngách bằng `yt-dlp --skip-download --write-info-json <url>`, ghi mốc đỉnh và lý do; bỏ đỉnh ngay sau đoạn quảng cáo.
 - Câu có đáp án trong doc, giấy phép hay số đo thì tự tra rồi chốt, không hỏi.
 - Câu hỏi đứng riêng được: người dùng có thể chỉ thấy hộp câu hỏi.

@@ -47,6 +47,7 @@ $PY <skill>/scripts/check_updates.py --json --out work/updates.json
 | Instagram @jasoncooperson, @jens.heitmann, @duyailab, @harrisonniap | Skill chép style, repo miễn phí, bộ SFX (hiệu ứng âm thanh ngắn) | `craft.md` mục 6, 7 |
 | https://github.com/Leonxlnx/earshot, https://github.com/pnnbao97/VieNeu-TTS, https://github.com/JuneYaooo/rea-video | Bản mới, đổi giấy phép; VieNeu v4 hiện chỉ qua API | `craft.md` mục 6, 7; `voice.md` của người giữ file đó |
 
+- Xem nhiều video YouTube thì dùng `scripts/ask_video.py`: 15 video ngày 16/12/2026, khi IP bị chặn HTTP 429 [live]. Nhận xét là lời của model, kiểm tra lại khung hình trước khi thành luật.
 - Lấy bài mới của 1 creator TikTok bằng `yt-dlp --flat-playlist -I 1:8 --print "%(id)s|%(title).110B" https://www.tiktok.com/@<user>`; trang search và trang tag TikTok trong trình duyệt headless hiện CAPTCHA [live 15/12/2026].
 - Instagram cần đăng nhập: đọc trang hashtag trong 1 profile trình duyệt đã đăng nhập; tải reel bằng `yt-dlp --cookies <file>` với file cookie dạng Netscape xuất từ profile đó [live 15/12/2026]. Chỉ đọc, không like, follow hay comment.
 

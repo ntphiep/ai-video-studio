@@ -6,13 +6,13 @@ File `references/craft.md` gom luật về kịch bản, hình, chuyển động
 **Mục lục** (số dòng để đọc thẳng đúng đoạn, không cần nạp cả file)
 
 - 1. Kịch bản và hook, dòng 18
-- 2. Hình: xấu và tốt, dòng 40
-- 3. Chuyển động, dòng 57
-- 4. Ngưỡng đo, dòng 76
-- 5. Checklist tự soát trước bàn giao, dòng 89
-- 6. Âm thanh, dòng 100
-- 7. Học style từ video mẫu, dòng 118
-- 8. Vòng duyệt để sửa rẻ, dòng 129
+- 2. Hình: xấu và tốt, dòng 41
+- 3. Chuyển động, dòng 58
+- 4. Ngưỡng đo, dòng 78
+- 5. Checklist tự soát trước bàn giao, dòng 92
+- 6. Âm thanh, dòng 103
+- 7. Học style từ video mẫu, dòng 122
+- 8. Vòng duyệt để sửa rẻ, dòng 133
 
 <!-- MUCLUC:KET-THUC -->
 ## 1. Kịch bản và hook
@@ -35,6 +35,7 @@ Hook là 3 giây đầu, quyết định người xem lướt qua hay ở lại.
 - Khung 6 nhịp cho short 45 giây: hook 0 tới 3 giây, neo 3 tới 8, gốc chuyện 8 tới 18, bằng chứng thật 18 tới 28, twist 28 tới 35, kết vòng 35 tới 45.
 - Field `speak` viết theo cách đọc, số thành chữ và viết tắt thành âm; field `say` giữ chữ gốc cho phụ đề. Chi tiết ở `voice.md` mục 3.
 - Đếm từ theo cảnh: short 30 giây khoảng 15 từ mỗi cảnh, 76 từ cả bài, để lời không chồng lên cảnh sau [kgycqNmuw30 t=420-450s].
+- Video dài mở 1 câu hỏi mới mỗi 60 tới 90 giây, trước khi trả lời xong câu cũ [DiZnbihU4NM t=360-390s].
 - Viết 10 câu mở rồi giữ câu hay nhất trước khi dựng; chép cách edit của người khác không cứu được câu mở dở [7718138925432294678 t=6-22s].
 
 ## 2. Hình: xấu và tốt
@@ -70,6 +71,7 @@ Thư viện chuyển động chung là `assets/kit/kit.js`; dùng helper có s�
 - Mỗi 1,5 tới 2,5 giây phải có 1 thay đổi hình; dòng cần đọc giữ 0,5 giây cộng 0,3 giây mỗi từ.
 - Mặc định trông như máy sinh, theo `references/motion.md` của skill `hyperframes`: chữ cứ trôi hoặc phồng sau khi đã đứng; mọi cảnh vào cùng 1 kiểu; nảy trên UI; vòng chạm khi bấm.
 - Người dùng nói "giống slide" thì vào cảnh sau qua 1 vật trên hình, cắt giữa lúc đang chuyển động.
+- Trước khi phóng vào chi tiết, giữ toàn cảnh đủ lâu để người xem thấy chi tiết nằm ở đâu [6i4doBrD98s t=360-390s].
 - Bảng dữ liệu dày là ngoại lệ, đứng gần yên để người xem đọc kịp.
 - Bảng 20 hiệu ứng có nhãn công dụng: zoom through, pop in, mask transition, count up, parallax, line draw, overshoot, light sweep, impact shake và 11 hiệu ứng khác [fTuxA5dJKXg t=0-18.8s]; xem danh sách đủ ở `nguon/vong-7/tong-hop.md` của repo side-income.
 
@@ -84,6 +86,7 @@ Ngưỡng lấy từ video người làm có view cao; đo bằng `scripts/measu
 | Im tuyệt đối dưới -80 dB trên 0,2 giây | 0 lần | 0 | 6 tới 10 lần | `silencedetect`, `side-income/05` |
 | Còn chạy sau từ cuối | tối đa 0,4 giây | 0,15 tới 0,43 | 2,04 tới 11,59 | Whisper, `side-income/05` |
 | Độ to | -14 LUFS (Loudness Units Full Scale, đơn vị đo độ to), true peak dưới -1 dBFS | -21,3 tới -12,7 | | `ebur128`; skill `hyperframes` `references/sound.md` |
+| Độ dài cảnh, video dài 16:9 | trung vị khoảng 4 giây, p90 tối đa 11 giây | 4,1 và 10,8 giây | | RobWords cSsyG2pE-GY, đo bằng `select=gt(scene,0.25)` |
 | Đứng hình liên tục | tối đa 2,5 giây: `freezes_over_2_5s` rỗng | | 77,3% thời lượng ở bản slide cũ | `longest_freeze_s` của `measure_video.py` (`freezedetect`), ảnh ghép `--sheet` |
 
 ## 5. Checklist tự soát trước bàn giao
@@ -105,6 +108,7 @@ Ngưỡng lấy từ video người làm có view cao; đo bằng `scripts/measu
 | Nhạc dưới giọng khoảng volume 0,14; mỗi file true peak tối đa -1 dBTP | cùng nguồn |
 | Khoảng nghỉ có room tone hoặc nhạc, không bao giờ im đen | `side-income/05` ảnh phổ |
 | Âm thanh theo nhịp: nhạc 120 BPM (nhịp mỗi phút), file `beats.json`, click khi bấm, whoosh khi chuyển, rồi canh hình theo nhịp | 747ZnEtsRbg t=870-930s |
+| Video trên 3 phút đổi lớp nhạc theo mục; nhạc nhường lời bằng `sidechaincompress=threshold=0.05:ratio=2:attack=15:release=350` trước khi đưa vào `#music` | [live 16/12/2026] giảm 6,8 dB dưới lời; aZ4jehTzoQw t=360-480s |
 | Bản nháp đầu thường để nhạc quá to; nghe lại và hạ nhạc trước khi duyệt | xbCKxfWlIO0 t=540-560s |
 | Mỗi video 1 mức to: chuẩn hoá cả bài về -14 LUFS | `lessons.md` 13/12/2026 |
 | SFX lấy từ 1 thư viện đã lọc còn 10 tới 15 tiếng người dùng duyệt; model tự nghĩ SFX thì kém | EYzW3slyG24 t=900-990s |

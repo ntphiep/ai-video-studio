@@ -37,7 +37,8 @@ $PY <skill>/scripts/check_updates.py --json --out work/updates.json
 | https://ai.google.dev/gemini-api/docs/veo, https://ai.google.dev/gemini-api/docs/omni | Tham số API, giới hạn | `type-ai-footage.md` mục 6 |
 | Danh sách model Gemini, gọi `GET /models` | Tên model TTS, ảnh, video còn gọi được | `config.py` của người giữ `scripts/`, `voice.md` |
 | https://support.google.com/youtube/answer/14328491 | Luật khai báo nội dung AI | `type-ai-footage.md` mục 1 |
-| https://support.google.com/youtube/answer/1311392 | Luật nội dung không chân thực của YouTube Partner Program | `type-explainer-16x9.md` mục 3 |
+| https://support.google.com/youtube/answer/1311392 | Luật nội dung lặp lại, gây khó chịu và nhân vật AI của YouTube Partner Program, 3 mục từ bản đọc 16/12/2026 | `type-explainer-16x9.md` mục 3 |
+| https://github.com/zhuyansen/awesome-claude-video-skills | Repo skill video mới đã được chấm bảo mật | `sources.md` |
 | TikTok Community Guidelines, about.fb.com | Nhãn AI của TikTok và Meta | `type-ai-footage.md` mục 1 |
 | https://github.com/remotion-dev/skills, https://github.com/WyattBlue/auto-editor, https://github.com/samuelgursky/davinci-resolve-mcp | Tool edit bằng agent | `type-edit.md` |
 | YouTube, tìm "Claude video edit", "HyperFrames", "motion graphics Claude" trong tháng | Cách làm mới | `sources.md` rồi file chủ đề |

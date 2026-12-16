@@ -28,6 +28,7 @@ Luật lấy từ `references/types/explainer.md` của skill `hyperframes`.
 - Mỗi cảnh có giọng giữ khoảng 19 từ nói.
 - Mọi con số trên hình lấy từ nguồn; số nguồn không cho thì bỏ, hoặc ghi rõ là minh hoạ.
 - Kiểm tra logic từng bước trước khi làm animation; sơ đồ đẹp mà sai còn tệ hơn không có.
+- Video dạng danh sách chỉ làm khi có 1 câu hỏi xuyên suốt: các mục xếp tăng dần độ lạ, mục cuối được nhắc trong 45 giây đầu nhưng chưa trả lời [X15ClJ62NaA, đỉnh heatmap ở mục số 1].
 
 ## 3. Slideshow không thành bản trình chiếu
 
@@ -55,6 +56,8 @@ YouTube không cho kiếm tiền với "Image slideshows, templated storylines, 
 5. Dựng sơ đồ lớn dần bằng helper `kit.js`; nhịp nào gọi tên bộ phận thì bộ phận đó hiện ở nhịp đó.
 6. Demo 20 giây đầu, người dùng duyệt, rồi làm cả bài.
 7. Đo bằng `measure_video.py <video> <out> --sheet <sheet.jpg>` và đi checklist `craft.md` mục 5.
+8. Video trên 3 phút: render từng phần khoảng 2 phút bằng `--start` và `--end`, luôn ghi đủ 2 mốc; phần nào hỏng thì render lại phần đó. Ghép riêng hình bằng `ffmpeg -f concat`, rồi đặt 1 file tiếng của cả bài; ghép cả tiếng thì trễ 21 tới 56 ms mỗi chỗ nối [live 16/12/2026, 2 phần].
+9. Video từ 8 phút có bảng chapter trong mô tả, lấy mốc từ `work/voice.json`.
 
 ## 5. Độ dài và nền tảng
 
@@ -65,3 +68,10 @@ YouTube không cho kiếm tiền với "Image slideshows, templated storylines, 
 
 - Cần bản dọc từ bản ngang thì dùng `edit_video.py reframe --to 9:16 --mode blur`, nhưng chữ phải nằm giữa; tốt hơn là dựng riêng bằng `short-9x16`.
 - Ảnh bìa 16:9 lấy bằng `edit_video.py cover <video> <giây> bia.jpg`.
+
+## 6. Thumbnail 16:9
+
+- Chốt tiêu đề và thumbnail trước kịch bản [cL4DDHREfeM t=720s].
+- 1 vật, trống ít nhất 50%, tối đa 2 màu, chữ 3 tới 4 từ [Yv6RLQv889M t=90s, 780s].
+- Làm 3 bố cục khác hẳn nhau, xem ở bề ngang 320 px rồi mới chọn.
+- Khung 0 của video là đúng vật trên thumbnail, câu đầu nhắc lại lời hứa của tiêu đề [Byorn1PzkBs t=180s].

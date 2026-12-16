@@ -30,6 +30,16 @@ Vòng 8, 15/12/2026, video đăng từ 03/11 tới 14/12/2026 trên 3 nền tả
 | TikTok @coder1910 `7708776306330176788`, @morfeoacademy `7715493724867857682`, @donpabloia `7718138925432294678` | rea-video `VIDEO.md`; 14 phong cách reel giải thích; 10 câu mở | `craft.md` mục 1, 7 |
 | Instagram @jens.heitmann `Dg6Mwjhx8v-`, @jasoncooperson `DgOkdu-MapZ`, @duyailab `Dg5WSEsPPO5`, @_namiii.xn `DgZgycoymMI`, @harrisonniap `DgtZ1GzEyI-`, @moresaraev `DgXQSxvN7VU` | reanimate, skill chép style, 7 và 15 repo miễn phí, bộ SFX cơ bản | `craft.md` mục 6, 7 |
 
+Vòng 10, 16/12/2026, video dài 16:9 không lộ mặt; chỉ ghi nguồn đã thành luật:
+
+| Video | Học được gì | Dùng ở |
+|---|---|---|
+| https://youtu.be/cSsyG2pE-GY RobWords, https://youtu.be/X15ClJ62NaA Airlearn, xem khung và đo nhịp | Nhịp cắt cùng ngách, đỉnh tua lại ở mục số 1 | `craft.md` mục 4, `type-explainer-16x9.md` mục 2 |
+| https://youtu.be/6i4doBrD98s, https://youtu.be/DiZnbihU4NM, https://youtu.be/aZ4jehTzoQw, chỉ đọc lời | Toàn cảnh trước cận cảnh; câu hỏi mới mỗi 60 tới 90 giây; đổi lớp nhạc theo mục | `craft.md` mục 1, 3, 6 |
+| https://youtu.be/cL4DDHREfeM, https://youtu.be/Yv6RLQv889M, https://youtu.be/Byorn1PzkBs, chỉ đọc lời | Chốt thumbnail trước; thumbnail 1 vật; khung 0 khớp thumbnail | `type-explainer-16x9.md` mục 6 |
+
+Ghi chép đủ ở `side-income/nguon/vong-10/lam-video.md`.
+
 - Link TikTok có dạng `https://www.tiktok.com/@<user>/video/<id>`, link Instagram có dạng `https://www.instagram.com/p/<id>/`; bảng đủ URL, ngày và mốc giây ở `side-income/nguon/vong-8/tong-hop.md`.
 - 9 video vòng 7 xem ngày 15/12/2026 bằng skill `watch`, ghi chép ở `side-income/nguon/vong-7/tong-hop.md`, ảnh ghép khung ở `side-income/nguon/vong-7/watch/<id>-20-khung.jpg`.
 - Video học ở vòng 3 tới 6 gồm Wu9OznwNPfs, zmnjXAlCPEU, hXyhwFDPG5Q, ijTce5OcCEA, qkdd0D-dljc, ezhxedVFbrs, UDE5eIT2CQk, VFn_p_wfuBM, j7ZrXo_bwBA, P7M1ObSV6Xo, bVlT5eLfcRI; ghi chép ở `side-income/nguon/vong-4/tong-hop.md` và `side-income/nguon/gemini-xem-video/`.

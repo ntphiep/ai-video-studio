@@ -49,7 +49,7 @@ YouTube không cho kiếm tiền với "Image slideshows, templated storylines, 
 
 ## 4. Các bước riêng
 
-1. Chọn 1 ý chính, viết thành 1 câu; video kết bằng câu đó.
+1. Chọn 1 ý chính, viết thành 1 câu ở đầu `kich-ban.md`; câu đó có mặt trong 45 giây đầu, được nhắc lại sau mỗi chặng và là câu kết. Chặng nào không trả lời câu hỏi ở tiêu đề thì bỏ, để dành làm short. Video `top-su-that` ngày 17/12/2026 chỉ có 3 trên 10 chặng trả lời tiêu đề, người dùng xem xong không nhớ được gì.
 2. Chọn 1 ví dụ thật làm xương sống; ghi nguồn vào `nguon.md`.
 3. Gom ảnh public domain trước, theo `assets-and-licenses.md`.
 4. Viết `script.json`, rồi sinh giọng bằng `make_voice.py`; đặt mỗi nhịp theo mốc dòng trong `work/voice.json`.

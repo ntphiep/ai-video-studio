@@ -32,7 +32,7 @@ Một video có thể trộn loại: short giải thích chèn 2 cảnh quay AI 
 | 1 Brief | Ghi 6 dòng: chủ đề, người xem, nền tảng, tỉ lệ, độ dài, ngôn ngữ | đầu file `ghi-chep.md` của project | Người dùng đọc và đồng ý |
 | 2 Hỏi quyết định sáng tạo | Hỏi bằng `AskUserQuestion`, mỗi câu 2 tới 3 phương án, phương án khuyên đứng đầu | bảng ở mục 3 | Có câu trả lời cho mọi dòng của bảng mục 3 |
 | 3 Nghiên cứu nguồn thật | Mỗi câu khẳng định có 1 nguồn kèm URL; tải ảnh, scan, bản ghi thật; đo 3 video mẫu cùng loại | `nguon.md`, `grab_web.py`, `measure_video.py` | Không câu nào trong kịch bản thiếu nguồn |
-| 4 Kịch bản | Viết `script.json`: `say` là phụ đề, `speak` là chữ cho TTS (text-to-speech, máy đọc chữ) đọc | `craft.md` mục 1 | Người dùng duyệt bằng chữ trước khi sinh giọng |
+| 4 Kịch bản | Viết `script.json`: `say` là phụ đề, `speak` là chữ cho TTS (text-to-speech, máy đọc chữ) đọc | `craft.md` mục 1 | Người dùng duyệt bằng chữ trước khi sinh giọng; người dùng bận thì duyệt bản 5 dòng: ý chính 1 câu, câu mở, các chặng, câu kết, câu hỏi bình luận. Không duyệt thì chưa dựng |
 | 5 Giọng | Sinh giọng, Whisper nghe lại, dòng nghe kém thì sinh lại | `make_voice.py`, `voice.md` | Không dòng nào dưới 80%; người dùng nghe giọng mẫu |
 | 6 Dựng | Chép template, ghi `"scene"` vào dòng mở mỗi cảnh, chạy `captions_hf.py` để ghi phụ đề và đặt giờ cảnh theo giọng; làm demo 10 tới 20 giây trước | `new_project.py`, `captions_hf.py`, `hf.py`, `hyperframes.md` | `hf.py <dir> check --json` không lỗi; người dùng duyệt demo |
 | 7 Đo | Render, đo số và xem ảnh ghép 30 khung | `measure_video.py <video> <out> --sheet <sheet.jpg>`, `edit_video.py loudness` | Đạt ngưỡng ở `craft.md` mục 4 |

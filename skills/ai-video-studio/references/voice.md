@@ -9,8 +9,8 @@ Script `scripts/make_voice.py` đọc `<project>/script.json`, sinh giọng, cho
 - 2. Các field của `script.json`, dòng 53
 - 3. Viết cho máy đọc, dòng 72
 - 4. Style cho Gemini, dòng 83
-- 5. Cho người xem nghe rõ từ nước ngoài, dòng 125
-- 6. Nghe lại để kiểm tra, dòng 139
+- 5. Cho người xem nghe rõ từ nước ngoài, dòng 123
+- 6. Nghe lại để kiểm tra, dòng 137
 
 <!-- MUCLUC:KET-THUC -->
 ## 1. Chọn engine
@@ -108,10 +108,8 @@ Không có `profile` thì Gemini 3.8 TTS đọc nguyên văn mọi chữ trong `
 
 - Audio nằm ở `steps[]` có `type` là `model_output`, phần `content[]` có `type` là `audio`, field `data` base64, `mime_type` `audio/wav` (PCM 16 bit, mono, 24 kHz) [live 15/12/2026].
 - Style viết ngắn, 1 câu: vai, giọng vùng miền, nhịp; dòng có `lang` tự nhận style "native <tiếng> speaker ... native <tiếng> pronunciation".
-- Video `chu-v` có profile ghi "Northern Vietnamese accent" mà giọng vẫn chuyển sang giọng Nam từ câu nhắc "Sài Gòn" [`lessons.md` 14/12/2026].
 - Người dùng chốt cách làm "Gemini Iapetus, lọc từng câu" sáng 15/12/2026; tối cùng ngày người dùng chê bản sinh từng câu là không tự nhiên, nên kênh quay về `profile` 1 lần gọi, và chỉ dùng từng câu khi bài có địa danh dễ kéo trôi giọng.
 - Chạy thử 15/12/2026 qua Composio, `gemini-3.8-flash-lite-tts`, 3 câu Việt giọng Iapetus và 1 câu `"Buenos días"` giọng `es-es-podcaster-7` có `slow_repeat` 0,75: Whisper chép đúng từng chữ cả 4 câu, kể cả câu "Hôm nay ta đi từ Hà Nội vào Sài Gòn." [live 15/12/2026, project thử của người giữ plugin].
-- Whisper không nghe ra vùng miền, nên lần chạy thử trên chưa chứng minh giọng giữ được giọng Bắc sau "Sài Gòn"; người dùng chưa nghe [chưa xác minh].
 
 ### 4b. Chọn giọng trong thư viện
 
@@ -139,7 +137,10 @@ Người dùng chê video chữ V vì không nghe ra khác biệt phát âm gi�
 ## 6. Nghe lại để kiểm tra
 
 - `make_voice.py` in "listen to these lines" cho dòng Whisper nghe dưới 80%; nghe đúng các dòng đó trước.
-- Whisper chỉ chép chữ, không nhận ra giọng Bắc hay Nam: giọng Bắc và giọng Nam đọc cùng 1 câu cho ra cùng 1 dòng chữ, nên script không tự phát hiện được trôi vùng miền.
+- Whisper chỉ chép chữ, không nhận ra giọng Bắc hay Nam, nên sau mỗi lần sinh giọng `make_voice.py` tự chạy `scripts/check_accent.py <dir>`: chấm từng câu Bắc, Trung, Nam; 2 câu lệch liền nhau hoặc 1 câu dài lệch rõ thì thoát mã 1, không dựng hình khi chưa hết lỗi.
+- Giọng `gemini-3.8-flash-tts` trôi từ Bắc sang Nam giữa 1 lần gọi, có lần ngay từ giây 24 tới 35, rồi giữ giọng Nam tới hết; 2 lần gọi dài 80 và 100 giây lại không trôi [đo bằng `check_accent.py`, 17/12/2026]. Câu ghi "Hanoi from the first word to the last" trong `profile` không chặn được.
+- Cách sửa: gom các câu lệch vào 1 lần gọi ngắn, khoảng 25 giây, cùng `profile`, chấm lại, rồi ghép đè đúng giờ bắt đầu cũ để hình đã dựng không lệch. Mẫu: `sinh_va.py` và hàm `patch` trong `ghep_loi.py` ở project `top-su-that`.
+- Gemini nghe mù mà báo "Southern" thì coi là thật và đo lại bằng `check_accent.py`, không hỏi lại tới khi nó đổi ý.
 - `make_voice.py <dir> --check-accent` xuất `work/listen/01.wav`, `02.wav` (mỗi câu 1 file, kèm bản chậm) và bảng `work/listen/sheet.md` gồm câu, take, độ dài, giọng, điểm Whisper, cột Accent để trống.
 - Người nghe, hoặc `agy` (Antigravity CLI), nghe từng file và ghi ok hay drift; câu drift thì xoá mọi take của câu đó, `work/takes/gline-<key>-*.wav` với key lấy từ cột Take, rồi chạy lại; script sinh take mới cho đúng câu đó, câu khác lấy từ cache.
 - Whisper không chứng minh được giọng đúng: nó nghe "code" thành "cốt" cả ở video người thật.

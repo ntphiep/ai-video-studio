@@ -49,7 +49,7 @@ Mỗi dòng là 1 lời chê thật, chép nguyên văn kèm ngày, và luật r
 
 | Ngày | Lời nguyên văn | Luật | Kiểm tra |
 |---|---|---|---|
-| 14/12/2026 | "lúc đàu thì giọng miền bắc, nhưng từ chỗ "sài gòn" rồi về sau lại giọng miền nam hẳn??" | Ghi vùng miền trong `style` (gửi qua `speech_metadata.style`), sinh từng câu, nghe lại toàn bài, nhất là sau tên địa danh của vùng khác | Người dùng hoặc người nghe thật xác nhận 1 giọng từ đầu tới cuối |
+| 14/12/2026, lặp lại 17/12/2026 | "lúc đàu thì giọng miền bắc, nhưng từ chỗ "sài gòn" rồi về sau lại giọng miền nam hẳn??"; "lại bị lỗi audi rồi? lúc giọng nam lúc giọng bắc??? trời ơi không biết rút kinh nhiệm à" | Lời nhắc và tai nghe của Gemini không đủ: đo vùng miền từng câu bằng `check_accent.py` ngay sau khi sinh giọng, sửa hết câu lệch rồi mới dựng hình | `check_accent.py <dir>` in "accent OK" |
 | 15/12/2026 | Người dùng chốt giọng kênh "Gemini Iapetus, lọc từng câu" | Giọng mặc định Gemini Iapetus; câu nào Whisper nghe dưới 80% thì sinh lại câu đó | Dòng "listen to these lines" của `make_voice.py` rỗng |
 | 15/12/2026 | "lỗi giọng đọc nhiều đấy, đặc biệt là khi để giọng Việt đọc các từ tiếng nước ngoài???? nhiều chỗ phát âm tệ lắm, mà giọngtôi thấy cũng không giống như 4 video trước đó, không tụ nhiên" | Giọng kênh là `profile` + 1 lần gọi `generateContent` như video `tieng-anh`; từ nước ngoài giữ chính tả gốc, cách đọc bản xứ ghi ở dòng Pronunciation; không phiên âm ra âm tiết Việt; không đổi cách sinh giọng của kênh khi chưa so với video đã đăng | Gemini nghe mù (không kèm kịch bản) chép đúng từng từ nước ngoài và trả `phonology` đúng tiếng |
 

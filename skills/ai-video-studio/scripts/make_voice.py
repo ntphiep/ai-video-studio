@@ -1107,4 +1107,10 @@ if __name__ == "__main__":
     a = ap.parse_args()
     if not a.selftest and not a.dir:
         ap.error("give a project dir (or --selftest)")
-    selftest() if a.selftest else main(a.dir, a.takes, a.whisper, a.check_accent)
+    if a.selftest:
+        selftest()
+    else:
+        main(a.dir, a.takes, a.whisper, a.check_accent)
+        if json.loads((Path(a.dir) / "script.json").read_text(encoding="utf-8")).get("language", "vi") == "vi":
+            # a TTS voice can slide from Hanoi to Saigon in the middle of one call; exit 1 stops the next step
+            sys.exit(subprocess.run([sys.executable, str(Path(__file__).with_name("check_accent.py")), a.dir]).returncode)

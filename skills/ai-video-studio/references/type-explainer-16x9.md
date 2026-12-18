@@ -58,6 +58,7 @@ YouTube không cho kiếm tiền với "Image slideshows, templated storylines, 
 7. Đo bằng `measure_video.py <video> <out> --sheet <sheet.jpg>` và đi checklist `craft.md` mục 5.
 8. Video trên 3 phút: render từng phần khoảng 2 phút bằng `--start` và `--end`, luôn ghi đủ 2 mốc; phần nào hỏng thì render lại phần đó. Ghép riêng hình bằng `ffmpeg -f concat`, rồi đặt 1 file tiếng của cả bài; ghép cả tiếng thì trễ 21 tới 56 ms mỗi chỗ nối [live 16/12/2026, 2 phần].
 9. Video từ 8 phút có bảng chapter trong mô tả, lấy mốc từ `work/voice.json`.
+10. Màn hình kết thúc trên khung 1920x1080: YouTube Studio chỉ cho đặt thành phần trong vùng x 42 tới 1872, y 139 tới 913. Đĩa tròn chừa cho nút đăng ký 300 px đặt góc trên trái ở x 96, y 150; ô video ở x 1010 tới 1830, y 180 tới 640. Video `top-su-that` đặt đĩa ở y 84 nên nút đăng ký lệch xuống khoảng 57 px [đo trong YouTube Studio 18/12/2026].
 
 ## 5. Độ dài và nền tảng
 

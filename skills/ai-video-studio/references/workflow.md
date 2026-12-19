@@ -5,13 +5,14 @@ Mọi loại video đi qua 9 bước dưới, theo đúng thứ tự. Bước n�
 <!-- MUCLUC:BAT-DAU (sinh bang scripts/gen_toc.py, dung sua tay) -->
 **Mục lục** (số dòng để đọc thẳng đúng đoạn, không cần nạp cả file)
 
-- 1. Chọn loại video, dòng 17
-- 2. 9 bước, dòng 28
-- 3. Câu hỏi bắt buộc ở bước 2, dòng 42
-- 4. Lệnh mẫu cho 1 short, dòng 60
-- 5. Bàn giao, dòng 88
-- 6. Giữ token thấp, dòng 102
-- 7. Khi người dùng chê, dòng 112
+- 1. Chọn loại video, dòng 18
+- 2. 9 bước, dòng 29
+- 3. Câu hỏi bắt buộc ở bước 2, dòng 43
+- 4. Lệnh mẫu cho 1 short, dòng 61
+- 5. Bàn giao, dòng 89
+- 6. Giữ token thấp, dòng 103
+- 7. Khi người dùng chê, dòng 113
+- 8. Chọn chủ đề, tiêu đề, thumbnail, dòng 121
 
 <!-- MUCLUC:KET-THUC -->
 ## 1. Chọn loại video
@@ -29,7 +30,7 @@ Một video có thể trộn loại: short giải thích chèn 2 cảnh quay AI 
 
 | Bước | Việc | Lệnh hoặc file | Đạt khi |
 |---|---|---|---|
-| 1 Brief | Ghi 6 dòng: chủ đề, người xem, nền tảng, tỉ lệ, độ dài, ngôn ngữ | đầu file `ghi-chep.md` của project | Người dùng đọc và đồng ý |
+| 1 Brief | Chọn chủ đề theo mục 8, rồi ghi 6 dòng: chủ đề, người xem, nền tảng, tỉ lệ, độ dài, ngôn ngữ | đầu file `ghi-chep.md` của project, `scan_outliers.py` | Chủ đề có outlier cùng ngách; người dùng đọc và đồng ý |
 | 2 Hỏi quyết định sáng tạo | Hỏi bằng `AskUserQuestion`, mỗi câu 2 tới 3 phương án, phương án khuyên đứng đầu | bảng ở mục 3 | Có câu trả lời cho mọi dòng của bảng mục 3 |
 | 3 Nghiên cứu nguồn thật | Mỗi câu khẳng định có 1 nguồn kèm URL; tải ảnh, scan, bản ghi thật; đo 3 video mẫu cùng loại | `nguon.md`, `grab_web.py`, `measure_video.py` | Không câu nào trong kịch bản thiếu nguồn |
 | 4 Kịch bản | Viết `script.json`: `say` là phụ đề, `speak` là chữ cho TTS (text-to-speech, máy đọc chữ) đọc | `craft.md` mục 1 | Người dùng duyệt bằng chữ trước khi sinh giọng; người dùng bận thì duyệt bản 5 dòng: ý chính 1 câu, câu mở, các chặng, câu kết, câu hỏi bình luận. Không duyệt thì chưa dựng |
@@ -116,3 +117,22 @@ File `ban-giao.json` ở gốc project chỉ chứa phần sản xuất; phần 
 3. Hết lượt duyệt, đề xuất luật và cách kiểm tra cho từng lời; người dùng đồng ý câu chữ thì `add_lesson.py agree <số> --rule ... --check ...`.
 4. Luật nên áp cho mọi người dùng thì `add_lesson.py export` rồi đưa vào `references/lessons.md` của repo, hoặc mở issue ở https://github.com/ntphiep/ai-video-studio/issues.
 5. Lỗi lặp ở template thì báo người giữ `assets/templates/` sửa khuôn, không vá riêng từng project.
+
+## 8. Chọn chủ đề, tiêu đề, thumbnail
+
+Video dài đầu tiên của kênh mẫu flop: 7 view sau 1 ngày, người xem ở lại trung bình 20% độ dài. Chủ đề tiếng Anh cho người xem Việt, tiêu đề do máy đặt không dựa trên video nào đã thắng. Các luật dưới chặn lỗi đó.
+
+| Việc | Cách làm | Đạt khi |
+|---|---|---|
+| Tìm chủ đề đã thắng trong ngách | `scan_outliers.py --query "<cụm 1>" --query "<cụm 2>" --out <dir>/nguon/outliers.json`, 5 tới 10 cụm | Chủ đề chọn giống ít nhất 1 video gấp 20 lần trung vị kênh của nó |
+| Hỏi chính YouTube | YouTube Studio, tab Nghiên cứu: tìm cụm, lọc Video, bấm Phân tích video để lấy mẫu tiêu đề; Hỏi Studio: "khán giả kênh này muốn xem video dài nào về X" | Chép nguyên văn vào `nguon/` |
+| Mổ video outlier | Lấy phụ đề `yt-dlp --skip-download --write-auto-subs --sub-langs vi <url>`, ghi câu mở 30 giây, các chặng, câu kết | Kịch bản mượn cấu trúc, không chép lời |
+| Đặt tiêu đề | Mỗi tiêu đề chỉ ra outlier cùng ngách dùng cùng công thức; dưới 60 ký tự; có 1 từ cụ thể người xem chưa biết, đặt trong ngoặc kép; chỉ hứa điều video làm được | 3 tiêu đề, mỗi tiêu đề 1 công thức khác nhau |
+| Thumbnail | 1 tư liệu thật khoanh 1 chi tiết, chữ trên hình tối đa 4 từ, không lặp tiêu đề | 3 thumbnail đi cặp với 3 tiêu đề |
+| Đăng | Chạy Test & compare của YouTube Studio với 3 cặp tiêu đề và thumbnail | Studio chọn bản thắng theo thời gian xem |
+
+- Chủ đề người xem tự thấy mình trong đó thắng chủ đề về nước khác: video tiếng Anh cao nhất cho người Việt trong lần quét 43 kênh kiến thức chỉ 245.007 view, video tiếng Việt cổ cao nhất 1,5 triệu view.
+- Tiêu đề outlier ngách ngôn ngữ đều có từ cụ thể trong ngoặc kép: "Văn" và "Thị" 166 lần trung vị, "Xỏ Lá Ba Que" 101 lần.
+- Kênh dưới 1.000 subscriber chỉ được YouTube thử với rất ít người; tỉ lệ nhấp và thời gian xem của 100 lượt hiển thị đầu quyết định video có được đẩy tiếp không (suy luận từ số đo của kênh mẫu).
+- Luật tiêu đề lấy từ skill `title-formulas` của repo https://github.com/TubeLabHQ/youtube-research-skills; phần tra số liệu của skill đó cần TubeLab, `scan_outliers.py` thay được.
+

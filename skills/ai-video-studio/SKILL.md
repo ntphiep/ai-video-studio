@@ -67,6 +67,7 @@ Script chạy bằng Python của venv: `~/.ai-video-studio/venv/bin/python` tr�
 |---|---|
 | `scripts/setup.py`, `scripts/doctor.py` | Máy mới: tạo venv, cài 4 skill HyperFrames, báo thiếu gì |
 | `scripts/new_project.py <template> <dir> [--engine gemini --voice Iapetus]` | Tạo project từ template, kèm font, kit, GSAP, `script.json` mẫu; cờ giọng thay giọng của template |
+| `scripts/scan_outliers.py --query "<cụm>" --out <json>` | Trước khi chọn chủ đề: quét kênh trong ngách, chấm video theo view chia trung vị kênh, in outlier; chỉ cần yt-dlp |
 | `scripts/grab_web.py <dir>` | Chụp đoạn văn của website thật theo `web.json`, kèm vị trí cụm từ cần tô |
 | `scripts/check_accent.py <dir>...` | Chấm từng câu giọng Bắc, Trung hay Nam; `make_voice.py` tự gọi khi lời là tiếng Việt, thoát mã 1 khi giọng trôi |
 | `scripts/make_voice.py <dir> [--check-accent]` | Sinh giọng từ `script.json` (Gemini 3.8 TTS; kênh dùng `profile` + `per_line` false, 1 lần gọi `generateContent` cho cả bài, từ nước ngoài giữ chính tả gốc; không có `profile` thì từng câu qua Interactions API; gọi bằng key, không có key thì qua Composio), ra `work/voice.wav` và `work/voice.json` có mốc từng từ; `--check-accent` xuất file nghe từng câu |

@@ -300,10 +300,11 @@ def api_once(tr, method, url, body):
         tmp = None
         if body is not None:
             import tempfile
-            fd, tmp = tempfile.mkstemp(suffix=".json")
+            # The composio CLI only reads a body file inside its working directory, so the file goes there.
+            fd, tmp = tempfile.mkstemp(suffix=".json", prefix=".composio-body-", dir=os.getcwd())
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
                 json.dump(body, fh, ensure_ascii=False)
-            cmd += ["-H", "Content-Type: application/json", "-d", "@" + tmp]
+            cmd += ["-H", "Content-Type: application/json", "-d", "@" + os.path.basename(tmp)]
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, encoding="utf-8", errors="replace")
         except (OSError, subprocess.SubprocessError) as e:
